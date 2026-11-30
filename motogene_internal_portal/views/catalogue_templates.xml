@@ -65,6 +65,7 @@
                             <div t-if="product['in_stock']" class="ip-stock ip-stock-in">&#10003; In Stock</div>
                             <div t-else="" class="ip-stock ip-stock-out">Out of Stock</div>
                             <form t-if="product['in_stock']" method="post" action="/internal/cart/change">
+                                <p t-if="product['purchase_limit']" class="ip-muted">Limit: <t t-out="product['purchase_limit']"/> units per order</p>
                                 <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
                                 <input type="hidden" name="product_id" t-att-value="product['id']"/>
                                 <input type="hidden" name="operation" value="add"/>
