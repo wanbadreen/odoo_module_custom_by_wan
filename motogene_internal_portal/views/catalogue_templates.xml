@@ -23,6 +23,16 @@
                 .ip-empty {background:white;border:1px solid #dce4df;border-radius:14px;text-align:center;padding:40px 20px;}
                 @media (max-width:700px) {.ip-product-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}}
                 @media (max-width:480px) {.ip-product {padding:12px;} .ip-product-name {font-size:14px;} .ip-price {font-size:19px;} .ip-shop-title {font-size:24px;}}
+
+                .ip-qty-wrap {display:flex;flex-direction:column;gap:6px;min-width:0;}
+                .ip-qty-label {font-size:12px;font-weight:600;color:#66766e;}
+                .ip-qty-stepper {display:flex;align-items:stretch;border:1px solid #cddbd3;border-radius:9px;overflow:hidden;background:white;width:100%;max-width:180px;}
+                .ip-qty-stepper button {flex:0 0 40px;min-height:42px;border:0;background:#edf3ef;color:#183d35;font-size:22px;cursor:pointer;padding:0;}
+                .ip-qty-stepper button:hover {background:#dce9e1;}
+                .ip-qty-stepper input[type=number] {flex:1;width:0;min-width:0;border:0;border-left:1px solid #dce4df;border-right:1px solid #dce4df;border-radius:0;text-align:center;font-size:16px;font-weight:600;padding:4px 0;appearance:textfield;-moz-appearance:textfield;}
+                .ip-qty-stepper input::-webkit-inner-spin-button,.ip-qty-stepper input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0;}
+                .ip-qty-stepper :focus-visible {outline:2px solid #287451;outline-offset:-2px;}
+                @media (max-width:480px) {.ip-qty-stepper button {flex-basis:34px;min-height:44px;}}
             </style>
             <a href="/internal" class="ip-back">&#8592; Back to Dashboard</a>
             <h1 class="ip-shop-title">Purchase Products</h1>
@@ -58,7 +68,14 @@
                                 <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
                                 <input type="hidden" name="product_id" t-att-value="product['id']"/>
                                 <input type="hidden" name="operation" value="add"/>
-                                <label>Qty <input type="number" name="quantity" min="1" max="1000000" step="1" value="1" required="required" style="width:65px;padding:6px;"/></label>
+                                <div class="ip-qty-wrap">
+                                    <span class="ip-qty-label">Quantity</span>
+                                    <div class="ip-qty-stepper">
+                                        <button type="button" aria-label="Decrease quantity" onclick="this.nextElementSibling.stepDown();">&#8722;</button>
+                                        <input type="number" name="quantity" aria-label="Quantity" min="1" max="1000000" step="1" required="required" value="1"/>
+                                        <button type="button" aria-label="Increase quantity" onclick="this.previousElementSibling.stepUp();">+</button>
+                                    </div>
+                                </div>
                                 <button type="submit" style="display:block;width:100%;margin-top:8px;padding:10px;background:#183d35;color:white;border:0;border-radius:8px;cursor:pointer;">Add to Cart</button>
                             </form>
                             <div t-else="" class="ip-cart-disabled">Unavailable</div>
