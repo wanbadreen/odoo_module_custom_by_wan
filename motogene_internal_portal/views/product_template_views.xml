@@ -18,6 +18,11 @@
                         <field name="internal_portal_allow_boss"
                                invisible="not internal_portal_published"/>
                     </group>
+                    <group string="Purchase Limits" invisible="not internal_portal_published">
+                        <field name="internal_portal_staff_limit" invisible="not internal_portal_allow_staff"/>
+                        <field name="internal_portal_boss_limit" invisible="not internal_portal_allow_boss"/>
+                        <div class="text-muted" colspan="2">Maximum units per product variant per cart/order. Set 0 for unlimited.</div>
+                    </group>
                 </page>
             </xpath>
         </field>
