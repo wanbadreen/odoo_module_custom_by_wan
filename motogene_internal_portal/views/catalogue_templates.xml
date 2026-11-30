@@ -1,0 +1,73 @@
+<odoo>
+    <template id="portal_catalogue" name="Internal Portal Product Catalogue">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <style>
+                .ip-back {display:inline-block;color:#285642;text-decoration:none;margin-bottom:20px;}
+                .ip-shop-title {font-size:28px;margin:0 0 8px;}
+                .ip-search {display:flex;gap:10px;margin:22px 0 15px;}
+                .ip-search input {flex:1;min-width:0;border:1px solid #ccd9d1;border-radius:8px;padding:12px;font-size:16px;}
+                .ip-search button,.ip-filter.active {background:#183d35;color:white;border:1px solid #183d35;}
+                .ip-search button {border-radius:8px;padding:12px 18px;cursor:pointer;}
+                .ip-filters {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+                .ip-filter {padding:9px 14px;border:1px solid #dce4df;border-radius:20px;background:white;color:#285642;font-size:13px;cursor:pointer;}
+                .ip-product-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+                .ip-product {background:white;border:1px solid #dce4df;border-radius:14px;padding:16px;display:flex;flex-direction:column;}
+                .ip-product-image {width:100%;aspect-ratio:1 / 1;background:#f5f7f6;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+                .ip-product-image img {width:100%;height:100%;object-fit:contain;}
+                .ip-product-sku {color:#738078;font-size:12px;margin-top:15px;}
+                .ip-product-name {font-size:16px;line-height:1.4;margin:6px 0 12px;overflow-wrap:anywhere;flex-grow:1;}
+                .ip-price {color:#183d35;font-size:23px;font-weight:bold;margin-bottom:10px;}
+                .ip-stock {font-size:13px;font-weight:bold;margin-bottom:14px;}
+                .ip-stock-in {color:#287451;} .ip-stock-out {color:#ad3838;}
+                .ip-cart-disabled {background:#eef1ef;color:#68756e;border-radius:8px;padding:12px 8px;text-align:center;font-size:13px;}
+                .ip-empty {background:white;border:1px solid #dce4df;border-radius:14px;text-align:center;padding:40px 20px;}
+                @media (max-width:700px) {.ip-product-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}}
+                @media (max-width:480px) {.ip-product {padding:12px;} .ip-product-name {font-size:14px;} .ip-price {font-size:19px;} .ip-shop-title {font-size:24px;}}
+            </style>
+            <a href="/internal" class="ip-back">&#8592; Back to Dashboard</a>
+            <h1 class="ip-shop-title">Purchase Products</h1>
+            <p class="ip-muted">Browse products available for internal purchase.</p>
+            <p class="ip-muted">Assigned Pricelist: <strong t-out="pricelist_name"/></p>
+            <form method="get" action="/internal/shop">
+                <div class="ip-search">
+                    <input type="search" name="q" maxlength="100" t-att-value="query" placeholder="Search product name or SKU" aria-label="Search products"/>
+                    <button type="submit" name="stock" t-att-value="stock_filter">Search</button>
+                </div>
+                <div class="ip-filters">
+                    <button type="submit" name="stock" value="all" t-attf-class="ip-filter #{'active' if stock_filter == 'all' else ''}">All Products</button>
+                    <button type="submit" name="stock" value="in" t-attf-class="ip-filter #{'active' if stock_filter == 'in' else ''}">In Stock</button>
+                    <button type="submit" name="stock" value="out" t-attf-class="ip-filter #{'active' if stock_filter == 'out' else ''}">Out of Stock</button>
+                </div>
+            </form>
+            <p class="ip-muted"><t t-out="product_count"/> product(s) found</p>
+            <t t-if="products">
+                <div class="ip-product-grid">
+                    <t t-foreach="products" t-as="product">
+                        <article class="ip-product">
+                            <div class="ip-product-image">
+                                <img t-if="product['image_uri']" t-att-src="product['image_uri']" t-att-alt="product['name']" loading="lazy"/>
+                                <span t-else="" class="ip-muted">No image available</span>
+                            </div>
+                            <div class="ip-product-sku" t-out="product['sku']"/>
+                            <h2 class="ip-product-name" t-out="product['name']"/>
+                            <div class="ip-price" t-out="product['price_display']"/>
+                            <div t-if="product['in_stock']" class="ip-stock ip-stock-in">&#10003; In Stock</div>
+                            <div t-else="" class="ip-stock ip-stock-out">Out of Stock</div>
+                            <div class="ip-cart-disabled">
+                                <t t-if="product['in_stock']">Cart coming soon</t>
+                                <t t-else="">Unavailable</t>
+                            </div>
+                        </article>
+                    </t>
+                </div>
+            </t>
+            <t t-else="">
+                <section class="ip-empty">
+                    <h2>No products found</h2>
+                    <p class="ip-muted">Try another search or stock filter.</p>
+                    <a href="/internal/shop" class="ip-back">View All Products</a>
+                </section>
+            </t>
+        </t>
+    </template>
+</odoo>
