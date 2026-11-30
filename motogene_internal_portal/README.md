@@ -40,3 +40,14 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Order history and cancellation requests
 - Consignment
 - Event management
+
+## Version 18.0.1.1.0
+
+- Authenticated internal dashboard at /internal.
+- Contact whitelist and access level validation.
+- Company-specific assigned pricelist validation.
+- One enabled configuration supported in Phase 1A.
+- Mobile-responsive QWeb interface.
+- HTTP 403 for unauthorized users.
+- No-store cache policy for protected pages.
+- Purchase and consignment transactions not enabled.

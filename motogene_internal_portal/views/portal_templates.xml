@@ -1,0 +1,358 @@
+<odoo>
+
+    <template id="internal_portal_layout"
+              name="Internal Portal Layout">
+
+        <html lang="en">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport"
+                      content="width=device-width, initial-scale=1"/>
+                <meta name="robots"
+                      content="noindex, nofollow"/>
+                <meta name="theme-color"
+                      content="#183d35"/>
+                <title>MotoGene Internal Portal</title>
+
+                <style>
+                    * {
+                        box-sizing: border-box;
+                    }
+
+                    body {
+                        margin: 0;
+                        background: #f4f6f5;
+                        font-family: Arial, sans-serif;
+                        color: #20342e;
+                    }
+
+                    .ip-header {
+                        background: #183d35;
+                        color: white;
+                        padding: 24px;
+                    }
+
+                    .ip-header-inner {
+                        max-width: 960px;
+                        margin: auto;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 16px;
+                    }
+
+                    .ip-brand {
+                        font-size: 24px;
+                        font-weight: bold;
+                        letter-spacing: 2px;
+                    }
+
+                    .ip-subtitle {
+                        font-size: 11px;
+                        margin-top: 7px;
+                        letter-spacing: 1px;
+                        color: #c9ded6;
+                    }
+
+                    .ip-logout {
+                        color: white;
+                        text-decoration: none;
+                        border: 1px solid #8aada1;
+                        border-radius: 8px;
+                        padding: 10px 14px;
+                        font-size: 13px;
+                    }
+
+                    .ip-container {
+                        max-width: 960px;
+                        margin: auto;
+                        padding: 28px 20px;
+                    }
+
+                    .ip-welcome {
+                        margin-bottom: 26px;
+                    }
+
+                    .ip-welcome h1 {
+                        font-size: 28px;
+                        margin: 0 0 10px;
+                        overflow-wrap: anywhere;
+                    }
+
+                    .ip-muted {
+                        color: #66766e;
+                        font-size: 14px;
+                        line-height: 1.5;
+                    }
+
+                    .ip-role {
+                        display: inline-block;
+                        background: #e3eee8;
+                        color: #285642;
+                        border-radius: 20px;
+                        font-size: 12px;
+                        font-weight: bold;
+                        padding: 7px 12px;
+                    }
+
+                    .ip-grid {
+                        display: grid;
+                        grid-template-columns:
+                            repeat(2, minmax(0, 1fr));
+                        gap: 16px;
+                    }
+
+                    .ip-card {
+                        background: white;
+                        border: 1px solid #dce4df;
+                        border-radius: 14px;
+                        padding: 25px;
+                        min-height: 150px;
+                    }
+
+                    .ip-card h2 {
+                        font-size: 19px;
+                        margin: 12px 0 8px;
+                    }
+
+                    .ip-icon {
+                        font-size: 28px;
+                    }
+
+                    .ip-status {
+                        display: inline-block;
+                        padding: 5px 10px;
+                        margin-top: 10px;
+                        border-radius: 6px;
+                        background: #eef1ef;
+                        color: #65746b;
+                        font-size: 11px;
+                    }
+
+                    .ip-profile {
+                        margin-top: 20px;
+                        background: white;
+                        border-radius: 14px;
+                        border: 1px solid #dce4df;
+                        padding: 24px;
+                    }
+
+                    .ip-profile dl {
+                        margin-bottom: 0;
+                    }
+
+                    .ip-profile dt {
+                        color: #66766e;
+                        font-size: 13px;
+                        margin-bottom: 5px;
+                    }
+
+                    .ip-profile dd {
+                        margin: 0 0 15px;
+                        overflow-wrap: anywhere;
+                        font-weight: bold;
+                    }
+
+                    .ip-footer {
+                        text-align: center;
+                        padding: 30px 15px;
+                        color: #77867f;
+                        font-size: 12px;
+                    }
+
+                    .ip-denied {
+                        text-align: center;
+                        max-width: 480px;
+                        margin: 30px auto;
+                        padding: 35px 25px;
+                        background: white;
+                        border: 1px solid #dce4df;
+                        border-radius: 16px;
+                    }
+
+                    .ip-denied h1 {
+                        color: #9b3030;
+                        font-size: 25px;
+                    }
+
+                    @media (max-width: 480px) {
+                        .ip-header {
+                            padding: 20px 15px;
+                        }
+
+                        .ip-container {
+                            padding: 24px 14px;
+                        }
+
+                        .ip-grid {
+                            gap: 12px;
+                        }
+
+                        .ip-card {
+                            padding: 18px 14px;
+                            min-height: 145px;
+                        }
+
+                        .ip-card h2 {
+                            font-size: 16px;
+                        }
+
+                        .ip-welcome h1 {
+                            font-size: 23px;
+                        }
+                    }
+                </style>
+            </head>
+
+            <body>
+
+                <header class="ip-header">
+                    <div class="ip-header-inner">
+                        <div>
+                            <div class="ip-brand">MOTOGENE</div>
+                            <div class="ip-subtitle">
+                                INTERNAL MANAGEMENT PORTAL
+                            </div>
+                        </div>
+
+                        <a class="ip-logout"
+                           href="/web/session/logout?redirect=/internal">
+                            Sign Out
+                        </a>
+                    </div>
+                </header>
+
+                <main class="ip-container">
+                    <t t-out="0"/>
+                </main>
+
+                <footer class="ip-footer">
+                    MotoGene Internal Management Portal
+                    <br/>
+                    Authorized users only
+                </footer>
+
+            </body>
+        </html>
+
+    </template>
+
+
+    <template id="portal_home"
+              name="Internal Portal Dashboard">
+
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+
+            <section class="ip-welcome">
+                <h1>
+                    Welcome,
+                    <t t-out="customer_name"/>
+                </h1>
+
+                <span class="ip-role">
+                    <t t-if="is_boss">Management Access</t>
+                    <t t-else="">Staff Access</t>
+                </span>
+
+                <p class="ip-muted">
+                    What would you like to do today?
+                </p>
+            </section>
+
+            <div class="ip-grid">
+
+                <section class="ip-card">
+                    <div class="ip-icon">&#128722;</div>
+                    <h2>Purchase Products</h2>
+                    <div class="ip-muted">
+                        Browse and order products.
+                    </div>
+                    <span class="ip-status">
+                        Coming soon
+                    </span>
+                </section>
+
+                <section class="ip-card">
+                    <div class="ip-icon">&#128203;</div>
+                    <h2>My Orders</h2>
+                    <div class="ip-muted">
+                        View your purchase history.
+                    </div>
+                    <span class="ip-status">
+                        Coming soon
+                    </span>
+                </section>
+
+                <t t-if="is_boss">
+                    <section class="ip-card">
+                        <div class="ip-icon">&#128230;</div>
+                        <h2>Consignment</h2>
+                        <div class="ip-muted">
+                            Request and manage stock.
+                        </div>
+                        <span class="ip-status">
+                            Phase 1B
+                        </span>
+                    </section>
+                </t>
+
+                <section class="ip-card">
+                    <div class="ip-icon">&#128100;</div>
+                    <h2>My Profile</h2>
+                    <div class="ip-muted">
+                        Account information below.
+                    </div>
+                </section>
+
+            </div>
+
+            <section class="ip-profile">
+                <h2>Account Information</h2>
+
+                <dl>
+                    <dt>Registered Customer</dt>
+                    <dd>
+                        <t t-out="customer_name"/>
+                    </dd>
+
+                    <dt>Access Level</dt>
+                    <dd>
+                        <t t-if="is_boss">Boss</t>
+                        <t t-else="">Staff</t>
+                    </dd>
+
+                    <dt>Assigned Pricelist</dt>
+                    <dd>
+                        <t t-out="pricelist_name"/>
+                    </dd>
+                </dl>
+            </section>
+
+        </t>
+
+    </template>
+
+
+    <template id="portal_access_denied"
+              name="Internal Portal Access Denied">
+
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+
+            <section class="ip-denied">
+                <div class="ip-icon">&#128274;</div>
+                <h1>Access Denied</h1>
+                <p class="ip-muted">
+                    Your account is not authorized to access
+                    the Internal Portal.
+                </p>
+                <p class="ip-muted">
+                    Please contact the administrator
+                    for assistance.
+                </p>
+            </section>
+
+        </t>
+
+    </template>
+
+</odoo>
