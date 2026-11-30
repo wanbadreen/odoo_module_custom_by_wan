@@ -35,6 +35,7 @@
                             <strong t-out="line['name']"/>
                             <div class="ip-muted" t-out="line['sku']"/>
                             <div t-if="line['price_display']" t-out="line['price_display']"/>
+                            <div t-if="line['purchase_limit']" class="ip-muted">Limit: <t t-out="line['purchase_limit']"/> units per order</div>
                             <div t-if="line['error']" class="ip-cart-error" t-out="line['error']"/>
                             <div t-if="line['subtotal_display']">Subtotal: <strong t-out="line['subtotal_display']"/></div>
                         </div>
