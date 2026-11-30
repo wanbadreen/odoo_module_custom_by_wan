@@ -1,0 +1,100 @@
+from odoo import api, fields, models, _
+from odoo.exceptions import ValidationError
+
+
+class InternalPortalConfig(models.Model):
+    _name = "motogene.internal.config"
+    _description = "Internal Portal Configuration"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _check_company_auto = True
+
+    name = fields.Char(
+        required=True,
+        default="MotoGene Internal Portal",
+        tracking=True,
+    )
+
+    active = fields.Boolean(default=True)
+
+    portal_enabled = fields.Boolean(
+        string="Enable Internal Portal",
+        default=False,
+        tracking=True,
+    )
+
+    company_id = fields.Many2one(
+        "res.company",
+        required=True,
+        default=lambda self: self.env.company,
+        tracking=True,
+    )
+
+    warehouse_id = fields.Many2one(
+        "stock.warehouse",
+        string="Source Warehouse",
+        required=True,
+        check_company=True,
+        tracking=True,
+    )
+
+    stock_location_id = fields.Many2one(
+        "stock.location",
+        related="warehouse_id.lot_stock_id",
+        string="Source Stock Location",
+        readonly=True,
+    )
+
+    currency_id = fields.Many2one(
+        "res.currency",
+        related="company_id.currency_id",
+        readonly=True,
+    )
+
+    allowed_pricelist_ids = fields.Many2many(
+        "product.pricelist",
+        "motogene_internal_config_pricelist_rel",
+        "config_id",
+        "pricelist_id",
+        string="Allowed Pricelists",
+        check_company=True,
+    )
+
+    _sql_constraints = [
+        (
+            "unique_company_config",
+            "unique(company_id)",
+            "Only one Internal Portal configuration is allowed per company.",
+        ),
+    ]
+
+    @api.constrains(
+        "company_id",
+        "warehouse_id",
+        "allowed_pricelist_ids",
+        "portal_enabled",
+    )
+    def _check_portal_configuration(self):
+        for record in self:
+            if record.warehouse_id.company_id != record.company_id:
+                raise ValidationError(
+                    _("The warehouse must belong to the selected company.")
+                )
+
+            for pricelist in record.allowed_pricelist_ids:
+                if (
+                    pricelist.company_id
+                    and pricelist.company_id != record.company_id
+                ):
+                    raise ValidationError(
+                        _("The pricelist belongs to another company.")
+                    )
+
+                if pricelist.currency_id != record.company_id.currency_id:
+                    raise ValidationError(
+                        _("The pricelist currency must match the company currency.")
+                    )
+
+            if record.portal_enabled and not record.allowed_pricelist_ids:
+                raise ValidationError(
+                    _("Configure at least one allowed pricelist before enabling the portal.")
+                )
