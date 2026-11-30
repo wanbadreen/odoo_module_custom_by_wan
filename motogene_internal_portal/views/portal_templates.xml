@@ -261,16 +261,16 @@
 
             <div class="ip-grid">
 
-                <section class="ip-card">
+                <a class="ip-card" href="/internal/shop" style="text-decoration:none;color:inherit;">
                     <div class="ip-icon">&#128722;</div>
                     <h2>Purchase Products</h2>
                     <div class="ip-muted">
                         Browse and order products.
                     </div>
                     <span class="ip-status">
-                        Coming soon
+                        Browse Products &#8594;
                     </span>
-                </section>
+                </a>
 
                 <section class="ip-card">
                     <div class="ip-icon">&#128203;</div>
