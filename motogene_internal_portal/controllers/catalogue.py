@@ -47,6 +47,10 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             ("company_id", "=", company.id),
         ]
 
+    def _purchase_limit(self, context, product):
+        return (product.internal_portal_boss_limit if context["role"] == "boss"
+                else product.internal_portal_staff_limit)
+
     def _get_catalogue_products(self, context, query="", stock_filter="all"):
         config = context["config"]
         company = config.company_id
@@ -83,6 +87,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                     pricelist.currency_id.round(price),
                 ),
                 "in_stock": in_stock,
+                "purchase_limit": self._purchase_limit(context, product),
                 "image_uri": _product_image_uri(product.image_256),
             })
         return result
@@ -138,6 +143,9 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             return None, "unavailable"
         if not 1 <= quantity <= 1000000:
             return None, "quantity"
+        limit = self._purchase_limit(context, product)
+        if limit and quantity > limit:
+            return None, "limit"
         pricelist = context["pricelist"].with_company(context["config"].company_id)
         price, rule_id = pricelist._get_product_price_rule(product, quantity, uom=product.uom_id)
         if not rule_id or not math.isfinite(price) or price < 0:
@@ -155,6 +163,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "quantity": "Enter a valid positive whole-number quantity.",
             "price": "No valid price is available for this quantity.",
             "stock": "Insufficient available stock for the requested quantity.",
+            "limit": "The requested quantity exceeds the purchase limit for this product.",
             "operation": "Invalid cart operation.",
         }
 
@@ -184,6 +193,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 "sku": product.default_code or "" if product else "",
                 "image_uri": _product_image_uri(product.image_256) if product else "",
                 "quantity": line.quantity,
+                "purchase_limit": self._purchase_limit(context, product) if product else 0,
                 "price_display": self._cart_money(currency, price) + " / unit" if price is not None else "",
                 "subtotal_display": self._cart_money(currency, subtotal) if subtotal is not None else "",
                 "error": messages.get(problem, ""),

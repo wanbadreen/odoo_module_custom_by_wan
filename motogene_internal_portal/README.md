@@ -1,6 +1,6 @@
 # MotoGene Internal Portal
 
-Version: 18.0.1.3.0
+Version: 18.0.1.3.1
 
 ## Phase 1A — Foundation
 
@@ -69,3 +69,11 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - No portal ORM access granted to cart models; controller scopes all access by owner.
 - Whole-number quantities, technical ceiling 1,000,000 per line; no business purchase limit yet.
 - Product subtotal only; no reservations, checkout, sales orders or delivery yet.
+
+## Version 18.0.1.3.1 — Purchase limits
+
+- Admin-controlled Staff and Boss quantity caps on product templates, applied per variant per cart/order.
+- Zero means no business cap; technical quantity ceiling still applies.
+- Validate the accumulated quantity on add/update and revalidate existing cart lines on display.
+- Display only the current user's applicable limit. No numeric inventory exposed.
+- No historical, daily or monthly quotas; no order creation yet. Revalidate again at future order confirmation.
