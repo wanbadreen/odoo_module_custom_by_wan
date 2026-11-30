@@ -1,0 +1,29 @@
+<odoo>
+    <menuitem id="menu_internal_portal_root"
+              name="Internal Portal"
+              sequence="65"
+              groups="motogene_internal_portal.group_internal_portal_admin"/>
+
+    <menuitem id="menu_internal_portal_configuration"
+              name="Configuration"
+              parent="menu_internal_portal_root"
+              sequence="10"/>
+
+    <menuitem id="menu_internal_portal_settings"
+              name="Portal Settings"
+              parent="menu_internal_portal_configuration"
+              action="action_internal_config"
+              sequence="10"/>
+
+    <menuitem id="menu_internal_portal_contacts"
+              name="Authorized Contacts"
+              parent="menu_internal_portal_root"
+              action="action_internal_portal_contacts"
+              sequence="20"/>
+
+    <menuitem id="menu_internal_portal_products"
+              name="Products"
+              parent="menu_internal_portal_root"
+              action="action_internal_portal_products"
+              sequence="30"/>
+</odoo>

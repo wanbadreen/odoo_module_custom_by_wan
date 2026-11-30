@@ -1,0 +1,30 @@
+<odoo>
+    <record id="view_partner_internal_portal"
+            model="ir.ui.view">
+        <field name="name">res.partner.internal.portal</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Internal Portal"
+                      name="internal_portal"
+                      groups="motogene_internal_portal.group_internal_portal_admin">
+                    <group string="Portal Access">
+                        <field name="internal_portal_access_level"/>
+                        <field name="property_product_pricelist"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_internal_portal_contacts"
+            model="ir.actions.act_window">
+        <field name="name">Authorized Contacts</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">
+            [('internal_portal_access_level', 'in', ['staff', 'boss'])]
+        </field>
+    </record>
+</odoo>

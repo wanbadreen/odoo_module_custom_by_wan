@@ -1,0 +1,42 @@
+# MotoGene Internal Portal
+
+Version: 18.0.1.0.0
+
+## Phase 1A — Foundation
+
+- Administrator and Operations security groups
+- Contact access levels: Disabled, Staff, Boss
+- Independent internal product publication
+- Product availability by access level
+- Company and source warehouse configuration
+- Existing Odoo pricelist configuration
+- Company-level configuration record rules
+
+## Installation Safety
+
+All contacts are disabled by default.
+All products are unpublished by default.
+The portal is disabled by default.
+
+No automated sales orders, stock movements, emails,
+external API calls or public portal routes exist in this version.
+
+After installation, an authorized system administrator must
+assign the Internal Portal Administrator group to the intended
+backend user.
+
+Configure only the HQ company and WH warehouse for Phase 1A.
+
+## Future Development
+
+- Portal authentication
+- Product catalogue
+- Shopping cart and checkout
+- Sales order automation
+- Price override approval
+- GDEX recipient integration
+- Purchase limits
+- Notifications and purchase emails
+- Order history and cancellation requests
+- Consignment
+- Event management
