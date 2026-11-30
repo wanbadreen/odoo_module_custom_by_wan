@@ -12,7 +12,7 @@
                 .ip-cart-remove {background:white;color:#9b3030;border:1px solid #dce4df;}
                 .ip-cart-error {background:#fff4f2;border:1px solid #e8c7c0;color:#9b3030;padding:12px;border-radius:8px;margin:14px 0;}
                 .ip-cart-total {background:white;border:1px solid #dce4df;border-radius:12px;padding:20px;margin-top:20px;}
-            
+
                 .ip-qty-wrap {display:flex;flex-direction:column;gap:6px;min-width:0;}
                 .ip-qty-label {font-size:12px;font-weight:600;color:#66766e;}
                 .ip-qty-stepper {display:flex;align-items:stretch;border:1px solid #cddbd3;border-radius:9px;overflow:hidden;background:white;width:100%;max-width:180px;}
