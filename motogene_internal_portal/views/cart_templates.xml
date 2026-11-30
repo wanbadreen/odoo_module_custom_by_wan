@@ -1,0 +1,54 @@
+<odoo>
+    <template id="portal_cart" name="Internal Portal Shopping Cart">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <style>
+                .ip-cart-link {color:#285642;text-decoration:none;}
+                .ip-cart-line {background:white;border:1px solid #dce4df;border-radius:12px;padding:16px;margin:12px 0;display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+                .ip-cart-line img {width:85px;height:85px;object-fit:contain;}
+                .ip-cart-info {flex:1;min-width:150px;overflow-wrap:anywhere;}
+                .ip-cart-form {display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+                .ip-cart-form input {width:80px;padding:9px;border:1px solid #ccd9d1;border-radius:6px;font-size:16px;}
+                .ip-cart-button {background:#183d35;color:white;border:0;border-radius:7px;padding:10px 12px;cursor:pointer;}
+                .ip-cart-remove {background:white;color:#9b3030;border:1px solid #dce4df;}
+                .ip-cart-error {background:#fff4f2;border:1px solid #e8c7c0;color:#9b3030;padding:12px;border-radius:8px;margin:14px 0;}
+                .ip-cart-total {background:white;border:1px solid #dce4df;border-radius:12px;padding:20px;margin-top:20px;}
+            </style>
+            <a class="ip-cart-link" href="/internal/shop">&#8592; Continue Shopping</a>
+            <h1>My Shopping Cart</h1>
+            <p class="ip-muted">Assigned Pricelist: <strong t-out="pricelist_name"/></p>
+            <div t-if="error" class="ip-cart-error" role="alert" t-out="error"/>
+            <t t-if="lines">
+                <t t-foreach="lines" t-as="line">
+                    <article class="ip-cart-line">
+                        <img t-if="line['image_uri']" t-att-src="line['image_uri']" t-att-alt="line['name']"/>
+                        <div class="ip-cart-info">
+                            <strong t-out="line['name']"/>
+                            <div class="ip-muted" t-out="line['sku']"/>
+                            <div t-if="line['price_display']" t-out="line['price_display']"/>
+                            <div t-if="line['error']" class="ip-cart-error" t-out="line['error']"/>
+                            <div t-if="line['subtotal_display']">Subtotal: <strong t-out="line['subtotal_display']"/></div>
+                        </div>
+                        <form method="post" action="/internal/cart/change" class="ip-cart-form">
+                            <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                            <input type="hidden" name="product_id" t-att-value="line['product_id']"/>
+                            <label>Qty <input type="number" name="quantity" min="1" max="1000000" step="1" required="required" t-att-value="line['quantity']"/></label>
+                            <button class="ip-cart-button" type="submit" name="operation" value="set">Update</button>
+                            <button class="ip-cart-button ip-cart-remove" type="submit" name="operation" value="remove" formnovalidate="formnovalidate">Remove</button>
+                        </form>
+                    </article>
+                </t>
+                <section class="ip-cart-total">
+                    <strong>Product Subtotal</strong>
+                    <h2 t-if="all_valid" t-out="total_display"/>
+                    <p t-else="" class="ip-cart-error">Resolve unavailable items before checkout.</p>
+                    <p class="ip-muted">Taxes and delivery charges are not included. Stock is not reserved by adding to cart.</p>
+                    <p class="ip-muted">Checkout coming soon.</p>
+                </section>
+            </t>
+            <section t-else="" class="ip-cart-total">
+                <h2>Your cart is empty</h2>
+                <a class="ip-cart-link" href="/internal/shop">Browse Products</a>
+            </section>
+        </t>
+    </template>
+</odoo>
