@@ -1,6 +1,6 @@
 # MotoGene Internal Portal
 
-Version: 18.0.1.2.0
+Version: 18.0.1.3.0
 
 ## Phase 1A — Foundation
 
@@ -60,3 +60,12 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - HQ free stock status only; no numeric inventory disclosed.
 - Product images, name and SKU search, stock filters.
 - Cart and order creation remain disabled.
+
+## Version 18.0.1.3.0 — Cart foundation
+
+- Persistent cart per authenticated user, contact and company.
+- Add, update and remove quantities via CSRF-protected POST routes.
+- Revalidate publication, role, price and HQ free stock on cart operations and display.
+- No portal ORM access granted to cart models; controller scopes all access by owner.
+- Whole-number quantities, technical ceiling 1,000,000 per line; no business purchase limit yet.
+- Product subtotal only; no reservations, checkout, sales orders or delivery yet.

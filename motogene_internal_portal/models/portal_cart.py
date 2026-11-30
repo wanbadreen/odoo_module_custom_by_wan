@@ -1,0 +1,33 @@
+from odoo import fields, models
+
+
+class InternalPortalCart(models.Model):
+    _name = "motogene.internal.cart"
+    _description = "Internal Portal Cart"
+    _check_company_auto = True
+
+    user_id = fields.Many2one("res.users", required=True, ondelete="cascade", index=True)
+    partner_id = fields.Many2one("res.partner", required=True, ondelete="cascade", index=True)
+    company_id = fields.Many2one("res.company", required=True, ondelete="cascade", index=True)
+    line_ids = fields.One2many("motogene.internal.cart.line", "cart_id")
+
+    _sql_constraints = [
+        ("unique_owner", "unique(user_id, partner_id, company_id)",
+         "Only one cart is allowed per user, contact and company."),
+    ]
+
+
+class InternalPortalCartLine(models.Model):
+    _name = "motogene.internal.cart.line"
+    _description = "Internal Portal Cart Line"
+    _check_company_auto = True
+
+    cart_id = fields.Many2one("motogene.internal.cart", required=True, ondelete="cascade", index=True)
+    company_id = fields.Many2one("res.company", related="cart_id.company_id", store=True)
+    product_id = fields.Many2one("product.product", required=True, ondelete="cascade", check_company=True)
+    quantity = fields.Integer(required=True, default=1)
+
+    _sql_constraints = [
+        ("unique_product", "unique(cart_id, product_id)", "Product already exists in this cart."),
+        ("positive_quantity", "check(quantity > 0)", "Quantity must be positive."),
+    ]

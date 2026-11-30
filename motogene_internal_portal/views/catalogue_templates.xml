@@ -26,6 +26,7 @@
             </style>
             <a href="/internal" class="ip-back">&#8592; Back to Dashboard</a>
             <h1 class="ip-shop-title">Purchase Products</h1>
+            <p><a href="/internal/cart" class="ip-back">View My Cart &#8594;</a></p>
             <p class="ip-muted">Browse products available for internal purchase.</p>
             <p class="ip-muted">Assigned Pricelist: <strong t-out="pricelist_name"/></p>
             <form method="get" action="/internal/shop">
@@ -53,10 +54,14 @@
                             <div class="ip-price" t-out="product['price_display']"/>
                             <div t-if="product['in_stock']" class="ip-stock ip-stock-in">&#10003; In Stock</div>
                             <div t-else="" class="ip-stock ip-stock-out">Out of Stock</div>
-                            <div class="ip-cart-disabled">
-                                <t t-if="product['in_stock']">Cart coming soon</t>
-                                <t t-else="">Unavailable</t>
-                            </div>
+                            <form t-if="product['in_stock']" method="post" action="/internal/cart/change">
+                                <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                                <input type="hidden" name="product_id" t-att-value="product['id']"/>
+                                <input type="hidden" name="operation" value="add"/>
+                                <label>Qty <input type="number" name="quantity" min="1" max="1000000" step="1" value="1" required="required" style="width:65px;padding:6px;"/></label>
+                                <button type="submit" style="display:block;width:100%;margin-top:8px;padding:10px;background:#183d35;color:white;border:0;border-radius:8px;cursor:pointer;">Add to Cart</button>
+                            </form>
+                            <div t-else="" class="ip-cart-disabled">Unavailable</div>
                         </article>
                     </t>
                 </div>

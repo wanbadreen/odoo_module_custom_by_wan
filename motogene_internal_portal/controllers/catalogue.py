@@ -103,4 +103,142 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "stock_filter": stock_filter,
             "product_count": len(products),
             "pricelist_name": context["pricelist"].name,
+            "csrf_token": request.csrf_token(),
         })
+
+    def _cart_owner_domain(self, context):
+        return [
+            ("user_id", "=", request.env.uid),
+            ("partner_id", "=", context["partner"].id),
+            ("company_id", "=", context["config"].company_id.id),
+        ]
+
+    def _cart_record(self, context, create=False):
+        company = context["config"].company_id
+        Cart = request.env["motogene.internal.cart"].sudo().with_company(company)
+        domain = self._cart_owner_domain(context)
+        cart = Cart.search(domain, limit=1)
+        if not cart and create:
+            cart = Cart.create({
+                "user_id": request.env.uid,
+                "partner_id": context["partner"].id,
+                "company_id": company.id,
+            })
+        return cart
+
+    def _cart_product(self, context, product_id):
+        company = context["config"].company_id
+        return request.env["product.product"].sudo().with_company(company).with_context(
+            allowed_company_ids=[company.id],
+            location=context["config"].warehouse_id.lot_stock_id.id,
+        ).search(self._get_catalogue_domain(context) + [("id", "=", product_id)], limit=1)
+
+    def _cart_quote(self, context, product, quantity):
+        if not product:
+            return None, "unavailable"
+        if not 1 <= quantity <= 1000000:
+            return None, "quantity"
+        pricelist = context["pricelist"].with_company(context["config"].company_id)
+        price, rule_id = pricelist._get_product_price_rule(product, quantity, uom=product.uom_id)
+        if not rule_id or not math.isfinite(price) or price < 0:
+            return None, "price"
+        if not math.isfinite(product.free_qty) or product.free_qty < quantity:
+            return None, "stock"
+        return price, ""
+
+    def _cart_money(self, currency, amount):
+        return "%s %.*f" % (currency.name, currency.decimal_places, currency.round(amount))
+
+    def _cart_errors(self):
+        return {
+            "unavailable": "This product is no longer available for your account.",
+            "quantity": "Enter a valid positive whole-number quantity.",
+            "price": "No valid price is available for this quantity.",
+            "stock": "Insufficient available stock for the requested quantity.",
+            "operation": "Invalid cart operation.",
+        }
+
+    @http.route("/internal/cart", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_cart(self, error="", **kwargs):
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        cart = self._cart_record(context)
+        currency = context["pricelist"].currency_id
+        messages = self._cart_errors()
+        lines = []
+        total = 0.0
+        all_valid = True
+        for line in cart.line_ids:
+            product = self._cart_product(context, line.product_id.id)
+            price, problem = self._cart_quote(context, product, line.quantity)
+            subtotal = currency.round(price * line.quantity) if price is not None else None
+            if problem:
+                all_valid = False
+            else:
+                total += subtotal
+            lines.append({
+                "product_id": line.product_id.id,
+                "name": product.with_context(display_default_code=False).display_name if product else "Unavailable product",
+                "sku": product.default_code or "" if product else "",
+                "image_uri": _product_image_uri(product.image_256) if product else "",
+                "quantity": line.quantity,
+                "price_display": self._cart_money(currency, price) + " / unit" if price is not None else "",
+                "subtotal_display": self._cart_money(currency, subtotal) if subtotal is not None else "",
+                "error": messages.get(problem, ""),
+            })
+        return self._render_page("motogene_internal_portal.portal_cart", {
+            "lines": lines,
+            "all_valid": all_valid,
+            "total_display": self._cart_money(currency, total),
+            "pricelist_name": context["pricelist"].name,
+            "csrf_token": request.csrf_token(),
+            "error": messages.get(error, ""),
+        })
+
+    @http.route("/internal/cart/change", type="http", auth="user",
+                methods=["POST"], csrf=True, website=True, sitemap=False)
+    def internal_cart_change(self, product_id="", quantity="", operation="", **kwargs):
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        def redirect(problem=""):
+            return request.redirect("/internal/cart" + ("?error=" + problem if problem else ""), code=303)
+
+        if operation not in ("add", "set", "remove"):
+            return redirect("operation")
+        try:
+            pid = int(product_id)
+            if not 1 <= pid <= 2147483647:
+                return redirect("unavailable")
+            qty = int(quantity) if operation != "remove" else 0
+        except (ValueError, TypeError, OverflowError):
+            return redirect("quantity")
+        if operation != "remove" and not 1 <= qty <= 1000000:
+            return redirect("quantity")
+
+        # Serialize writes by the authenticated owner, including first cart creation.
+        request.env.cr.execute("SELECT id FROM res_users WHERE id = %s FOR UPDATE", (request.env.uid,))
+        cart = self._cart_record(context)
+        line = cart.line_ids.filtered(lambda item: item.product_id.id == pid)
+        if operation == "remove":
+            if line:
+                line.unlink()
+            return redirect()
+        if operation == "set" and not line:
+            return redirect("unavailable")
+        new_qty = qty + (line.quantity if line else 0) if operation == "add" else qty
+        product = self._cart_product(context, pid)
+        price, problem = self._cart_quote(context, product, new_qty)
+        if problem:
+            return redirect(problem)
+        if not cart:
+            cart = self._cart_record(context, create=True)
+        if line:
+            line.write({"quantity": new_qty})
+        else:
+            request.env["motogene.internal.cart.line"].sudo().with_company(cart.company_id).create({
+                "cart_id": cart.id, "product_id": product.id, "quantity": new_qty,
+            })
+        return redirect()
