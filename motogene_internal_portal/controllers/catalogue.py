@@ -1,11 +1,33 @@
+import base64
+import binascii
 import math
 
 from odoo import http
 from odoo.http import request
-from odoo.tools import image_data_uri
 from odoo.tools.float_utils import float_compare
 
 from .internal_portal import MotoGeneInternalPortal
+
+
+def _product_image_uri(value):
+    """Build a safe inline image from Odoo's base64 binary field."""
+    if not value:
+        return ""
+    try:
+        raw = base64.b64decode(value, validate=True)
+    except (ValueError, TypeError, binascii.Error):
+        return ""
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime = "image/png"
+    elif raw.startswith(b"\xff\xd8\xff"):
+        mime = "image/jpeg"
+    elif raw.startswith((b"GIF87a", b"GIF89a")):
+        mime = "image/gif"
+    elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        mime = "image/webp"
+    else:
+        return ""
+    return "data:%s;base64,%s" % (mime, base64.b64encode(raw).decode("ascii"))
 
 
 class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
@@ -61,7 +83,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                     pricelist.currency_id.round(price),
                 ),
                 "in_stock": in_stock,
-                "image_uri": image_data_uri(product.image_256) if product.image_256 else "",
+                "image_uri": _product_image_uri(product.image_256),
             })
         return result
 
