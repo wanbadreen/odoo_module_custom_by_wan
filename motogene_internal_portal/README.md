@@ -1,6 +1,6 @@
 # MotoGene Internal Portal
 
-Version: 18.0.1.0.0
+Version: 18.0.1.2.0
 
 ## Phase 1A — Foundation
 
@@ -51,3 +51,12 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - HTTP 403 for unauthorized users.
 - No-store cache policy for protected pages.
 - Purchase and consignment transactions not enabled.
+
+## Version 18.0.1.2.0
+
+- Authenticated product catalogue at /internal/shop.
+- Dynamic contact pricelist; no fallback retail price when no matching rule.
+- Published storable products only, with role and company restrictions.
+- HQ free stock status only; no numeric inventory disclosed.
+- Product images, name and SKU search, stock filters.
+- Cart and order creation remain disabled.
