@@ -23,7 +23,7 @@
                 .ip-empty {background:white;border:1px solid #dce4df;border-radius:14px;text-align:center;padding:40px 20px;}
                 @media (max-width:700px) {.ip-product-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}}
                 @media (max-width:480px) {.ip-product {padding:12px;} .ip-product-name {font-size:14px;} .ip-price {font-size:19px;} .ip-shop-title {font-size:24px;}}
-            
+
                 .ip-qty-wrap {display:flex;flex-direction:column;gap:6px;min-width:0;}
                 .ip-qty-label {font-size:12px;font-weight:600;color:#66766e;}
                 .ip-qty-stepper {display:flex;align-items:stretch;border:1px solid #cddbd3;border-radius:9px;overflow:hidden;background:white;width:100%;max-width:180px;}
