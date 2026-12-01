@@ -1,7 +1,7 @@
 {
     "name": "MotoGene Internal Portal",
     "summary": "Internal purchase and management portal",
-    "version": "18.0.1.5.7",
+    "version": "18.0.1.6.0",
     "category": "Sales/Sales",
     "author": "Morimoto Formulas",
     "license": "LGPL-3",
@@ -32,6 +32,7 @@
         "views/cart_templates.xml",
         "views/checkout_templates.xml",
         "views/request_history_templates.xml",
+        "views/order_history_templates.xml",
         "views/sale_order_views.xml",
     ],
     "assets": {
