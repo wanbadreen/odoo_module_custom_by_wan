@@ -4,6 +4,7 @@ import math
 import hashlib
 import json
 import logging
+import re
 
 from odoo.exceptions import UserError
 from psycopg2 import errors as pg_errors
@@ -180,6 +181,8 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "changed": "Your purchase details changed. Review them again before confirming.",
             "failed": "Purchase could not be confirmed. Your cart has been retained. Contact Operations.",
             "disabled": "Purchase confirmation is not currently enabled.",
+            "custom_price": "Enter a valid nonnegative unit price with the currency decimal precision.",
+            "custom_pending": "Remove custom prices to complete a standard purchase. The approval workflow is not enabled yet.",
         }
 
     def _cart_summary(self, context, cart):
@@ -189,6 +192,9 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         total = 0.0
         all_valid = bool(cart and cart.line_ids)
         total_quantity = 0
+        requested_total = 0.0
+        has_custom_price = bool(cart and any(cart.line_ids.mapped("custom_price_enabled")))
+        is_boss = context["role"] == "boss"
         for line in cart.line_ids:
             total_quantity += line.quantity
             product = self._cart_product(context, line.product_id.id)
@@ -198,7 +204,21 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 all_valid = False
             else:
                 total += subtotal
+            requested_price = line.custom_unit_price if is_boss and line.custom_price_enabled else price
+            requested_subtotal = (currency.round(requested_price * line.quantity)
+                                  if requested_price is not None else None)
+            if not problem and requested_subtotal is not None:
+                requested_total += requested_subtotal
             lines.append({
+                "custom_price_enabled": bool(line.custom_price_enabled),
+                "custom_input": ("%.*f" % (currency.decimal_places, line.custom_unit_price)
+                                 if is_boss and line.custom_price_enabled else
+                                 ("%.*f" % (currency.decimal_places, currency.round(price))
+                                  if price is not None else "")),
+                "requested_price_display": self._cart_money(currency, requested_price)
+                                           if is_boss and requested_price is not None else "",
+                "requested_subtotal_display": self._cart_money(currency, requested_subtotal)
+                                              if is_boss and requested_subtotal is not None else "",
                 "product_id": line.product_id.id,
                 "name": product.with_context(display_default_code=False).display_name if product else "Unavailable product",
                 "sku": product.default_code or "" if product else "",
@@ -215,6 +235,10 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "total_quantity": total_quantity,
             "total_display": self._cart_money(currency, total),
             "total_amount": currency.round(total),
+            "is_boss": is_boss,
+            "has_custom_price": has_custom_price,
+            "requested_total_display": self._cart_money(currency, requested_total) if is_boss else "",
+            "currency_step": "%.*f" % (currency.decimal_places, currency.rounding),
         }
 
     @http.route("/internal/cart", type="http", auth="user",
@@ -281,6 +305,54 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             })
         return redirect()
 
+
+    @http.route("/internal/cart/custom-price", type="http", auth="user",
+                methods=["POST"], csrf=True, website=True, sitemap=False)
+    def internal_cart_custom_price(self, product_id="", operation="", unit_price="", **kwargs):
+        def fail(problem=""):
+            return request.redirect("/internal/cart" + ("?error=" + problem if problem else ""), code=303)
+
+        request.env.cr.execute("SELECT id FROM res_users WHERE id = %s FOR UPDATE", (request.env.uid,))
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        if operation not in ("set", "clear"):
+            return fail("operation")
+        if operation == "set" and context["role"] != "boss":
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        try:
+            pid = int(product_id)
+            if not 1 <= pid <= 2147483647:
+                return fail("unavailable")
+        except (ValueError, TypeError, OverflowError):
+            return fail("unavailable")
+        cart = self._cart_record(context)
+        line = cart.line_ids.filtered(lambda item: item.product_id.id == pid)
+        if not line:
+            return fail("unavailable")
+        if operation == "clear":
+            line.write({"custom_price_enabled": False, "custom_unit_price": 0.0})
+            return fail()
+
+        product = self._cart_product(context, pid)
+        original, problem = self._cart_quote(context, product, line.quantity)
+        if problem:
+            return fail(problem)
+        currency = context["pricelist"].currency_id
+        raw = str(unit_price or "").strip()
+        # Technical precision bound, not a commercial minimum or discount limit.
+        pattern = r"[0-9]{1,12}" + (r"(?:\.[0-9]{1,%d})?" % currency.decimal_places
+                                   if currency.decimal_places else "")
+        if not re.fullmatch(pattern, raw):
+            return fail("custom_price")
+        price = currency.round(float(raw))
+        if not math.isfinite(price) or price < 0:
+            return fail("custom_price")
+        if currency.is_zero(price - currency.round(original)):
+            line.write({"custom_price_enabled": False, "custom_unit_price": 0.0})
+        else:
+            line.write({"custom_price_enabled": True, "custom_unit_price": price})
+        return fail()
 
     def _allowed_delivery_methods(self, context):
         config = context["config"]
@@ -481,6 +553,8 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         problem = self._checkout_delivery_problem(context, cart)
         if problem:
             return fail(problem)
+        if summary["has_custom_price"]:
+            return fail("custom_pending")
         if review_token != self._review_token(context, cart, summary):
             return fail("changed")
 
