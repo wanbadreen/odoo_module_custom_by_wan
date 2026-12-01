@@ -1,0 +1,50 @@
+<odoo>
+    <template id="portal_order_detail" name="Internal Portal Order Details">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <a href="/internal/orders">&#8592; My Orders</a>
+            <section class="ip-card" style="margin-top:16px;overflow-wrap:anywhere;">
+                <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <h1 style="margin:0;" t-out="order['name']"/>
+                    <span t-att-style="'padding:6px 12px;border-radius:14px;font-weight:bold;' + ('background:#fbe9e7;color:#9b3030;' if order['state'] == 'cancel' else 'background:#e3eee8;color:#285642;')" t-out="order['state_label']"/>
+                </div>
+                <p class="ip-muted"><t t-out="order['date']"/> · <t t-out="order['type']"/></p>
+                <h2>Order Information</h2>
+                <p>Customer: <strong t-out="order['customer']"/></p>
+                <p>Sales Order: <strong t-out="order['name']"/></p>
+                <p>Delivery Method: <strong t-out="order['delivery']"/></p>
+                <div>Delivery Order(s):
+                    <span t-if="not order['delivery_names']">None active</span>
+                    <div t-foreach="order['delivery_names']" t-as="name" t-out="name"/>
+                </div>
+                <t t-if="order['recipient']">
+                    <h2>Delivery Recipient</h2>
+                    <div t-foreach="order['recipient']" t-as="value" t-out="value"/>
+                </t>
+                <h2>Purchased Products</h2>
+                <article t-foreach="order['lines']" t-as="line" style="padding:12px 0;border-bottom:1px solid #dce4df;">
+                    <strong style="white-space:pre-wrap;" t-out="line['name']"/>
+                    <div>Quantity: <t t-out="line['quantity']"/> <t t-out="line['uom']"/></div>
+                    <div t-if="line['original_price']">Original unit price: <t t-out="line['original_price']"/></div>
+                    <div t-if="line['approved_price']">Approved unit price: <t t-out="line['approved_price']"/></div>
+                    <div>Order unit price: <t t-out="line['unit_price']"/></div>
+                    <div t-if="line['discount']">Discount: <t t-out="line['discount']"/>%</div>
+                    <div>Subtotal (before tax): <strong t-out="line['subtotal']"/></div>
+                </article>
+                <section t-if="order['comparison']" style="margin-top:16px;padding:14px;background:#eef1ef;border-radius:8px;">
+                    <strong>Approved Request Snapshot</strong>
+                    <p>Original Total: <t t-out="order['comparison']['original']"/></p>
+                    <p>Approved Total: <t t-out="order['comparison']['approved']"/></p>
+                    <p>Original minus Approved: <t t-out="order['comparison']['difference']"/></p>
+                    <p class="ip-muted">Snapshot at approval, separate from current order totals.</p>
+                    <a t-if="order['request_reference']" t-att-href="'/internal/requests/detail?reference=' + order['request_reference']">View Approved Purchase Request &#8594;</a>
+                </section>
+                <h2>Order Summary</h2>
+                <p>Delivery Fee (included in total): <t t-out="order['delivery_fee']"/></p>
+                <p>Subtotal (before tax): <t t-out="order['subtotal']"/></p>
+                <p>Tax: <t t-out="order['tax']"/></p>
+                <p style="font-size:20px;border-top:1px solid #dce4df;padding-top:12px;">Order Total: <strong t-out="order['total']"/></p>
+                <p class="ip-muted">No online payment required.</p>
+            </section>
+        </t>
+    </template>
+</odoo>
