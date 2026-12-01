@@ -62,9 +62,28 @@
                 <hr/>
                 <div class="ip-review-row"><strong>Product Subtotal</strong><strong t-out="total_display"/></div>
                 <p class="ip-muted">Taxes, if applicable, are not included. Delivery is free. Stock is not reserved. Prices and availability will be checked again before order confirmation.</p>
-                <label><input type="checkbox"/> I have reviewed my purchase and delivery details.</label>
-                <p><button type="button" class="ip-review-button" disabled="disabled">Confirm Purchase</button></p>
-                <p class="ip-muted">Order creation will be enabled in a later release. No order has been placed.</p>
+                <form t-if="confirmation_enabled" method="post" action="/internal/checkout/confirm">
+                    <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                    <input type="hidden" name="review_token" t-att-value="review_token"/>
+                    <label><input type="checkbox" name="reviewed" value="yes" required="required"/> I have reviewed my purchase and delivery details.</label>
+                    <p><button type="submit" class="ip-review-button" style="background:#183d35;color:white;cursor:pointer;">Confirm Purchase</button></p>
+                </form>
+                <div t-else="">
+                    <p><button type="button" class="ip-review-button" disabled="disabled">Confirm Purchase</button></p>
+                    <p class="ip-muted">Purchase confirmation is not currently enabled.</p>
+                </div>
+            </section>
+        </t>
+    </template>
+    <template id="portal_purchase_success" name="Internal Purchase Success">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <section style="background:white;border:1px solid #dce4df;border-radius:12px;padding:24px;">
+                <h1>Purchase Submitted Successfully</h1>
+                <p>Sales Order: <strong t-out="order_name"/></p>
+                <p>Delivery Order: <strong t-out="delivery_names"/></p>
+                <p>Order Total: <strong t-out="order_total"/></p>
+                <p>No payment is required now. Operations will arrange your order.</p>
+                <a href="/internal/shop">Continue Shopping</a>
             </section>
         </t>
     </template>
