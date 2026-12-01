@@ -145,3 +145,8 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Admin home tile counts pending requests under normal company rules; badge opens pending list and refreshes every 60 seconds or on visibility change.
 - Boss dashboard counts own unread approved/rejected decisions. History shows New and the detail page provides a CSRF-protected Mark as Read action.
 - Decisions after upgrade generate unread flags; historical decisions are not backfilled. No notification email yet.
+
+## Version 18.0.1.5.6 — Backend startup hotfix
+
+- Remove unavailable user service dependency; use existing server-side group and company checks instead.
+- Start optional badge synchronously without awaiting RPC, and guard observer setup. No database reset or changes to purchase workflow.

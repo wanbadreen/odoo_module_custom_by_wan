@@ -5,11 +5,10 @@ import { registry } from "@web/core/registry";
 const BADGE_CLASS = "o_motogene_internal_pending_badge";
 
 registry.category("services").add("motogene_internal_pending_badge", {
-    dependencies: ["orm", "action", "user"],
-    async start(env, { orm, action, user }) {
-        if (!(await user.hasGroup("motogene_internal_portal.group_internal_portal_admin"))) {
-            return {};
-        }
+    dependencies: ["orm", "action"],
+    start(env, { orm, action }) {
+        // Authorization is checked by both server-side methods. Do not depend
+        // on the removed user service or block web client startup on an RPC.
         let count = 0;
         let busy = false;
         let scheduled = false;
@@ -79,15 +78,24 @@ registry.category("services").add("motogene_internal_pending_badge", {
                 render();
             }
         };
-        const observer = new MutationObserver(render);
-        observer.observe(document.body, { childList: true, subtree: true });
-        const timer = setInterval(refresh, 60000);
-        document.addEventListener("visibilitychange", refresh);
-        refresh();
+        let observer;
+        let timer;
+        try {
+            observer = new MutationObserver(render);
+            observer.observe(document.body, { childList: true, subtree: true });
+            timer = setInterval(refresh, 60000);
+            document.addEventListener("visibilitychange", refresh);
+            refresh();
+        } catch (error) {
+            observer?.disconnect();
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", refresh);
+            console.warn("Internal Portal optional badge startup unavailable", error);
+        }
         return {
             destroy() {
                 clearInterval(timer);
-                observer.disconnect();
+                observer?.disconnect();
                 document.removeEventListener("visibilitychange", refresh);
             },
         };
