@@ -15,8 +15,9 @@
                 <p class="ip-muted">Confirmed Internal Portal purchases will appear here.</p>
                 <a href="/internal/shop">Browse Products</a>
             </section>
-            <article t-foreach="orders" t-as="item" class="ip-card"
-                     style="display:block;margin:12px 0;min-height:0;overflow-wrap:anywhere;">
+            <a t-foreach="orders" t-as="item" class="ip-card"
+               t-att-href="'/internal/orders/detail?order_id=%s' % item['id']"
+               style="display:block;margin:12px 0;min-height:0;overflow-wrap:anywhere;text-decoration:none;color:inherit;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
                     <strong t-out="item['name']"/>
                     <span t-att-style="'display:inline-block;padding:5px 10px;border-radius:12px;font-size:12px;font-weight:bold;' + ('background:#fbe9e7;color:#9b3030;' if item['state'] == 'cancel' else 'background:#e3eee8;color:#285642;')"
@@ -25,7 +26,8 @@
                 <p class="ip-muted"><t t-out="item['date']"/> · <t t-out="item['type']"/></p>
                 <div>Delivery Method: <t t-out="item['delivery']"/></div>
                 <p>Order Total: <strong t-out="item['total']"/></p>
-            </article>
+                <p style="color:#285642;">View Details &#8594;</p>
+            </a>
             <nav t-if="pages > 1" style="display:flex;justify-content:space-between;gap:12px;" aria-label="Pagination">
                 <a t-if="page > 1" t-att-href="'/internal/orders?state=%s&amp;page=%s' % (state, page - 1)">Previous</a>
                 <span>Page <t t-out="page"/> of <t t-out="pages"/></span>

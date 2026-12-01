@@ -921,6 +921,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         if not order:
             return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
         return self._render_page("motogene_internal_portal.portal_purchase_success", {
+            "order_id": order.id,
             "order_name": order.name,
             "order_total": self._cart_money(order.currency_id, order.amount_total),
             "delivery_names": ", ".join(order.picking_ids.filtered(
@@ -967,6 +968,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         values = []
         for order in orders:
             values.append({
+                "id": order.id,
                 "name": order.name,
                 "date": fields.Datetime.context_timestamp(
                     request.env.user, order.date_order).strftime("%d %b %Y, %H:%M")
@@ -982,4 +984,98 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "orders": values, "state": state, "page": page, "pages": pages,
             "total_count": total,
             "filters": [("all", "All"), ("sale", "Confirmed"), ("cancel", "Cancelled")],
+        })
+
+    @http.route("/internal/orders/detail", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_order_detail(self, order_id="", **kwargs):
+        context = self._get_portal_context()
+        denied = "motogene_internal_portal.portal_access_denied"
+        if not context or not re.fullmatch(r"[1-9][0-9]{0,9}", str(order_id)):
+            return self._render_page(denied, status=403)
+        order_id = int(order_id)
+        if order_id > 2147483647:
+            return self._render_page(denied, status=403)
+        company = context["config"].company_id
+        order = request.env["sale.order"].sudo().with_company(company).with_context(
+            allowed_company_ids=[company.id]).search(
+                self._internal_order_owner_domain(context) + [("id", "=", order_id)], limit=1)
+        if not order:
+            return self._render_page(denied, status=403)
+
+        purchase = request.env["motogene.internal.purchase.request"].sudo().search(
+            self._purchase_request_owner_domain(context) + [
+                ("state", "=", "approved"), ("sale_order_id", "=", order.id),
+            ], limit=1)
+        currency = order.currency_id
+        def money(amount):
+            return self._cart_money(currency, amount)
+
+        snapshots = {line.product_id.id: line for line in purchase.line_ids} if purchase else {}
+        lines = []
+        delivery_fee = 0.0
+        for line in order.order_line:
+            if line.display_type:
+                continue
+            if line.is_delivery:
+                delivery_fee += line.price_total
+                continue
+            snapshot = snapshots.get(line.product_id.id)
+            original = None
+            approved = None
+            if snapshot and snapshot.uom_id == line.product_uom and purchase.currency_id == currency:
+                original = money(snapshot.original_unit_price)
+                approved = money(snapshot.requested_unit_price)
+            lines.append({
+                "name": line.name or line.product_id.display_name,
+                "quantity": line.product_uom_qty,
+                "uom": line.product_uom.name,
+                "unit_price": money(line.price_unit),
+                "discount": line.discount,
+                "subtotal": money(line.price_subtotal),
+                "original_price": original,
+                "approved_price": approved,
+            })
+        deliveries = order.picking_ids.filtered(
+            lambda p: p.picking_type_code == "outgoing" and p.company_id == company
+            and p.state != "cancel")
+        delivery = {"Normal": "GDEX Normal Delivery", "Pickup": "Self Collection"}.get(
+            order.x_studio_order_type, "Not specified")
+        recipient = []
+        if order.x_studio_order_type == "Normal":
+            shipping = order.partner_shipping_id
+            recipient = [value for value in (
+                shipping.name, shipping.phone or shipping.mobile, shipping.street, shipping.street2,
+                shipping.zip, shipping.city, shipping.state_id.name, shipping.country_id.name,
+            ) if value]
+        comparison = None
+        if purchase:
+            snapshot_currency = purchase.currency_id
+            comparison = {
+                "original": self._cart_money(snapshot_currency, purchase.original_total),
+                "approved": self._cart_money(snapshot_currency, purchase.requested_total),
+                "difference": self._cart_money(
+                    snapshot_currency, purchase.original_total - purchase.requested_total),
+            }
+        return self._render_page("motogene_internal_portal.portal_order_detail", {
+            "order": {
+                "name": order.name,
+                "customer": order.partner_id.name,
+                "date": fields.Datetime.context_timestamp(
+                    request.env.user, order.date_order).strftime("%d %b %Y, %H:%M")
+                    if order.date_order else "",
+                "state": order.state,
+                "state_label": "Cancelled" if order.state == "cancel" else "Confirmed",
+                "type": "Approved Custom Purchase" if purchase else "Standard Purchase",
+                "delivery": delivery,
+                "delivery_names": deliveries.mapped("name"),
+                "recipient": recipient,
+                "lines": lines,
+                "delivery_fee": money(delivery_fee),
+                "subtotal": money(order.amount_untaxed),
+                "tax": money(order.amount_tax),
+                "total": money(order.amount_total),
+                "comparison": comparison,
+                "request_reference": purchase.submission_reference if purchase and context["role"] == "boss" else "",
+            },
         })

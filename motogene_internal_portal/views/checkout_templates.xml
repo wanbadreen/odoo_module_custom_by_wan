@@ -114,6 +114,7 @@
                 <p>Delivery Order: <strong t-out="delivery_names"/></p>
                 <p>Order Total: <strong t-out="order_total"/></p>
                 <p>No payment is required now. Operations will arrange your order.</p>
+                <p><a t-att-href="'/internal/orders/detail?order_id=%s' % order_id">View Order Details</a></p>
                 <p><a href="/internal/orders">My Orders</a></p>
                 <a href="/internal/shop">Continue Shopping</a>
             </section>
