@@ -659,6 +659,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "requested_total": self._cart_money(currency, purchase.requested_total),
             "order_name": purchase.sale_order_id.name or "",
             "can_cancel": purchase.state == "pending" and not purchase.sale_order_id,
+            "decision_unread": purchase.decision_unread and purchase.state in ("approved", "rejected"),
         }
         if detail:
             values.update({
@@ -736,6 +737,25 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "csrf_token": request.csrf_token(),
             "error": "Only pending requests can be cancelled." if error == "state" else "",
         })
+
+    @http.route("/internal/requests/read", type="http", auth="user",
+                methods=["POST"], csrf=True, website=True, sitemap=False)
+    def internal_request_mark_read(self, reference="", **kwargs):
+        context = self._get_portal_context()
+        if not context or context["role"] != "boss":
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        purchase = self._owned_purchase_request(context, reference)
+        if not purchase:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        request.env.cr.execute(
+            "SELECT id FROM motogene_internal_purchase_request WHERE id = %s FOR UPDATE", (purchase.id,))
+        purchase.invalidate_recordset()
+        context = self._get_portal_context()
+        if not context or context["role"] != "boss" or not self._owned_purchase_request(context, reference):
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        if purchase.state in ("approved", "rejected") and purchase.decision_unread:
+            purchase.write({"decision_unread": False, "decision_read_at": fields.Datetime.now()})
+        return request.redirect("/internal/requests/detail?reference=" + reference, code=303)
 
     @http.route("/internal/requests/cancel", type="http", auth="user",
                 methods=["POST"], csrf=True, website=True, sitemap=False)
