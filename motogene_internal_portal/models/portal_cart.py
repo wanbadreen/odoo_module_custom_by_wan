@@ -11,6 +11,18 @@ class InternalPortalCart(models.Model):
     company_id = fields.Many2one("res.company", required=True, ondelete="cascade", index=True)
     line_ids = fields.One2many("motogene.internal.cart.line", "cart_id")
 
+    delivery_method = fields.Selection(
+        [("pickup", "Self Collection"), ("gdex", "GDEX Normal Delivery")],
+        default="pickup",
+    )
+    recipient_name = fields.Char()
+    recipient_phone = fields.Char()
+    recipient_street = fields.Char()
+    recipient_street2 = fields.Char()
+    recipient_postcode = fields.Char()
+    recipient_city = fields.Char()
+    recipient_state_id = fields.Many2one("res.country.state", ondelete="set null")
+
     _sql_constraints = [
         ("unique_owner", "unique(user_id, partner_id, company_id)",
          "Only one cart is allowed per user, contact and company."),
