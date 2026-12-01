@@ -65,8 +65,19 @@
                 <p class="ip-muted">Taxes, if applicable, are not included. Delivery is free. Stock is not reserved. Prices and availability will be checked again before order confirmation.</p>
                 <t t-if="has_custom_price">
                     <div t-if="is_boss" class="ip-review-row"><strong>Requested Subtotal</strong><strong t-out="requested_total_display"/></div>
-                    <p class="ip-muted">Custom price draft only. The entire purchase requires administrator approval. Request submission is not available yet.</p>
-                    <p><button type="button" class="ip-review-button" disabled="disabled">Approval Workflow Not Available</button></p>
+                    <p class="ip-muted">The entire purchase requires administrator approval. No stock is reserved until approval.</p>
+                    <form t-if="is_boss and confirmation_enabled" method="post" action="/internal/checkout/request">
+                        <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                        <input type="hidden" name="review_token" t-att-value="review_token"/>
+                        <label for="ip-price-reason">Reason for Custom Price *</label>
+                        <textarea id="ip-price-reason" name="reason" required="required" maxlength="2000" rows="3" style="display:block;width:100%;padding:10px;border:1px solid #ccd9d1;border-radius:7px;margin:8px 0 16px;"/>
+                        <label><input type="checkbox" name="reviewed" value="yes" required="required"/> I confirm the requested prices, quantities and delivery details.</label>
+                        <p><button type="submit" class="ip-review-button" style="background:#183d35;color:white;cursor:pointer;">Submit for Approval</button></p>
+                    </form>
+                    <div t-else="">
+                        <p class="ip-muted">Request submission is unavailable. Contact Operations or remove custom prices.</p>
+                        <p><button type="button" class="ip-review-button" disabled="disabled">Submit for Approval</button></p>
+                    </div>
                 </t>
                 <form t-elif="confirmation_enabled" method="post" action="/internal/checkout/confirm">
                     <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
@@ -78,6 +89,19 @@
                     <p><button type="button" class="ip-review-button" disabled="disabled">Confirm Purchase</button></p>
                     <p class="ip-muted">Purchase confirmation is not currently enabled.</p>
                 </div>
+            </section>
+        </t>
+    </template>
+    <template id="portal_request_success" name="Internal Purchase Request Submitted">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <section style="background:white;border:1px solid #dce4df;border-radius:12px;padding:24px;overflow-wrap:anywhere;">
+                <h1>Purchase Request Submitted</h1>
+                <p>Request Reference: <strong t-out="request_name"/></p>
+                <p>Status: <strong t-out="request_state"/></p>
+                <p>Original Total: <strong t-out="original_total"/></p>
+                <p>Requested Total: <strong t-out="requested_total"/></p>
+                <p>Your request has been recorded. Sales and delivery orders are not created until administrator approval.</p>
+                <a href="/internal/shop">Continue Shopping</a>
             </section>
         </t>
     </template>

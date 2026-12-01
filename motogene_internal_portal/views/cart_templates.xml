@@ -120,7 +120,7 @@
                     <h2 t-if="all_valid" t-out="total_display"/>
                     <t t-if="has_custom_price">
                         <div t-if="is_boss and all_valid">Requested product subtotal: <strong t-out="requested_total_display"/></div>
-                        <p class="ip-cart-error">Custom pricing is saved as a draft only. Approval is not available yet. Remove custom prices to place a standard purchase.</p>
+                        <p class="ip-cart-error">Custom pricing requires administrator approval for the entire purchase. Review your purchase to submit a request.</p>
                     </t>
                     <p t-else="" class="ip-cart-error">Resolve unavailable items before checkout.</p>
                     <p class="ip-muted">Taxes, if applicable, are not included. Stock is not reserved by adding to cart.</p>
