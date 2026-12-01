@@ -48,6 +48,10 @@
                             <div t-if="line['purchase_limit']" class="ip-muted">Limit: <t t-out="line['purchase_limit']"/> units per order</div>
                             <div t-if="line['error']" class="ip-cart-error" t-out="line['error']"/>
                             <div t-if="line['subtotal_display']">Subtotal: <strong t-out="line['subtotal_display']"/></div>
+                            <div t-if="is_boss and line['custom_price_enabled']" style="color:#285642;">
+                                Requested unit price: <strong t-out="line['requested_price_display']"/>
+                                <div>Requested subtotal: <strong t-out="line['requested_subtotal_display']"/></div>
+                            </div>
                         </div>
                         <form method="post" action="/internal/cart/change" class="ip-cart-form">
                             <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
@@ -62,6 +66,19 @@
                                 </div>
                             <button class="ip-cart-button" type="submit" name="operation" value="set">Update</button>
                             <button class="ip-cart-button ip-cart-remove" type="submit" name="operation" value="remove" formnovalidate="formnovalidate">Remove</button>
+                        </form>
+                        <form t-if="(is_boss and not line['error']) or line['custom_price_enabled']" method="post" action="/internal/cart/custom-price" style="width:100%;border-top:1px solid #dce4df;padding-top:12px;">
+                            <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                            <input type="hidden" name="product_id" t-att-value="line['product_id']"/>
+                            <div class="ip-cart-form">
+                                <label t-if="is_boss and not line['error']" style="display:flex;gap:8px;align-items:center;">
+                                    Requested unit price
+                                    <input type="number" name="unit_price" min="0" t-att-step="currency_step" t-att-value="line['custom_input']" required="required" style="width:140px;"/>
+                                </label>
+                                <button t-if="is_boss and not line['error']" type="submit" name="operation" value="set" class="ip-cart-button">Save Custom Price</button>
+                                <button t-if="line['custom_price_enabled']" type="submit" name="operation" value="clear" formnovalidate="formnovalidate" class="ip-cart-button ip-cart-remove">Remove Custom Price</button>
+                            </div>
+                            <p t-if="is_boss" class="ip-muted">Custom prices require administrator approval.</p>
                         </form>
                     </article>
                 </t>
@@ -101,6 +118,10 @@
                 <section class="ip-cart-total">
                     <strong>Product Subtotal</strong>
                     <h2 t-if="all_valid" t-out="total_display"/>
+                    <t t-if="has_custom_price">
+                        <div t-if="is_boss and all_valid">Requested product subtotal: <strong t-out="requested_total_display"/></div>
+                        <p class="ip-cart-error">Custom pricing is saved as a draft only. Approval is not available yet. Remove custom prices to place a standard purchase.</p>
+                    </t>
                     <p t-else="" class="ip-cart-error">Resolve unavailable items before checkout.</p>
                     <p class="ip-muted">Taxes, if applicable, are not included. Stock is not reserved by adding to cart.</p>
                     <p class="ip-muted">Save any changes to quantities and delivery details before continuing.</p>

@@ -32,6 +32,7 @@
                         <strong t-out="line['name']"/>
                         <div class="ip-muted" t-out="line['sku']"/>
                         <div class="ip-muted"><t t-out="line['quantity']"/> &#215; <t t-out="line['price_display']"/></div>
+                        <div t-if="is_boss and line['custom_price_enabled']">Requested: <t t-out="line['requested_price_display']"/> per unit · <t t-out="line['requested_subtotal_display']"/></div>
                     </div>
                     <div class="ip-review-amount" t-out="line['subtotal_display']"/>
                 </article>
@@ -62,7 +63,12 @@
                 <hr/>
                 <div class="ip-review-row"><strong>Product Subtotal</strong><strong t-out="total_display"/></div>
                 <p class="ip-muted">Taxes, if applicable, are not included. Delivery is free. Stock is not reserved. Prices and availability will be checked again before order confirmation.</p>
-                <form t-if="confirmation_enabled" method="post" action="/internal/checkout/confirm">
+                <t t-if="has_custom_price">
+                    <div t-if="is_boss" class="ip-review-row"><strong>Requested Subtotal</strong><strong t-out="requested_total_display"/></div>
+                    <p class="ip-muted">Custom price draft only. The entire purchase requires administrator approval. Request submission is not available yet.</p>
+                    <p><button type="button" class="ip-review-button" disabled="disabled">Approval Workflow Not Available</button></p>
+                </t>
+                <form t-elif="confirmation_enabled" method="post" action="/internal/checkout/confirm">
                     <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
                     <input type="hidden" name="review_token" t-att-value="review_token"/>
                     <label><input type="checkbox" name="reviewed" value="yes" required="required"/> I have reviewed my purchase and delivery details.</label>

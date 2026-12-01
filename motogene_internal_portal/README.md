@@ -110,3 +110,10 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Read-only backend Purchase Requests menu, default pending filter.
 - No submission, approval, cancellation or notification actions yet. Existing checkout remains unchanged.
 - RM0 supported; negative and nonfinite prices rejected. Runtime validation is required before enabling any new workflow.
+
+## Version 18.0.1.5.1 — Boss custom price draft (Step 07B)
+
+- Boss-only owner-scoped CSRF-protected custom price editing, including RM0; prices equal to the current rounded price clear the override.
+- Display original and requested subtotals in cart and checkout; ordinary pricing remains unchanged.
+- Any saved override blocks standard checkout server-side, even after role changes. Owners may clear overrides.
+- No purchase request submission or approval yet. Technical input limit: 12 integer digits and currency decimal precision.
