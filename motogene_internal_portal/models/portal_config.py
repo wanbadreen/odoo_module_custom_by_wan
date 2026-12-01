@@ -49,6 +49,17 @@ class InternalPortalConfig(models.Model):
         help="Enable only after order automation and promotion/loyalty isolation pass staging tests.",
     )
 
+    email_notifications_enabled = fields.Boolean(
+        string="Enable Email Notifications", default=False, tracking=True)
+    approval_email_partner_ids = fields.Many2many(
+        "res.partner", "motogene_internal_approval_email_rel", "config_id", "partner_id",
+        string="Purchase Approval Recipients", check_company=True)
+    purchase_email_partner_ids = fields.Many2many(
+        "res.partner", "motogene_internal_purchase_email_rel", "config_id", "partner_id",
+        string="Purchase Confirmation Recipients", check_company=True)
+    notify_boss_approved = fields.Boolean(default=True, tracking=True)
+    notify_boss_rejected = fields.Boolean(default=True, tracking=True)
+
     allow_pickup = fields.Boolean(string="Allow Self Collection", default=True, tracking=True)
     allow_gdex = fields.Boolean(string="Allow GDEX Normal Delivery", default=True, tracking=True)
 
