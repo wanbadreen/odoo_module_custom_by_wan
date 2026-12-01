@@ -1,2 +1,4 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_internal_config_admin,internal.config.admin,model_motogene_internal_config,group_internal_portal_admin,1,1,1,0
+access_internal_purchase_request_admin,internal.purchase.request.admin,model_motogene_internal_purchase_request,group_internal_portal_admin,1,0,0,0
+access_internal_purchase_request_line_admin,internal.purchase.request.line.admin,model_motogene_internal_purchase_request_line,group_internal_portal_admin,1,0,0,0
