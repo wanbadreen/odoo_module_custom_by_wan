@@ -124,3 +124,11 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Entire cart saved as a pending immutable price and delivery snapshot; no SO, DO, shipping contact or reservation created.
 - Owner-scoped receipt and idempotent replay; cart cleared only after successful request creation inside a savepoint.
 - Standard confirmation still rejects any custom price. Admin approval, cancellation, history and notifications are not yet implemented.
+
+## Version 18.0.1.5.3 — Admin approval and rejection (Step 07D)
+
+- Admin-only checked review methods with request row locking; request and line ACLs remain read-only.
+- Approve preserves submitted unit prices and revalidates access, configuration, products, limits, stock and delivery. Current pricelist price is shown for comparison only.
+- Creates confirmed SO and reserved outgoing DOs in a savepoint, verifies price/quantity/rewards and actual reservations, and links the reviewer and order only after success.
+- Reject requires a reason through an admin-only wizard; no SO or DO created.
+- No notification, owner cancellation or history implementation yet. Tax mismatch fails closed. Runtime testing required for RM0, third-party overrides, rollback and concurrency.

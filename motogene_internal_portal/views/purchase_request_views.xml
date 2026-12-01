@@ -21,6 +21,11 @@
         <field name="arch" type="xml">
             <form create="0" edit="0" delete="0">
                 <header>
+                    <button name="action_approve" type="object" string="Approve" class="oe_highlight"
+                            invisible="state != 'pending'" groups="motogene_internal_portal.group_internal_portal_admin"
+                            confirm="Approve the submitted prices and create a confirmed Sales Order and Delivery Order?"/>
+                    <button name="action_open_reject" type="object" string="Reject"
+                            invisible="state != 'pending'" groups="motogene_internal_portal.group_internal_portal_admin"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -57,6 +62,7 @@
                             <field name="currency_id" column_invisible="1"/>
                             <field name="original_unit_price"/>
                             <field name="requested_unit_price"/>
+                            <field name="current_unit_price_display"/>
                             <field name="original_subtotal"/>
                             <field name="requested_subtotal"/>
                         </list>
@@ -74,6 +80,22 @@
                     </group>
                 </sheet>
                 <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_internal_purchase_reject_form" model="ir.ui.view">
+        <field name="name">motogene.internal.purchase.reject.form</field>
+        <field name="model">motogene.internal.purchase.reject</field>
+        <field name="arch" type="xml">
+            <form string="Reject Purchase Request">
+                <group>
+                    <field name="request_id"/>
+                    <field name="reason" placeholder="Explain why this request is rejected..."/>
+                </group>
+                <footer>
+                    <button name="action_reject" type="object" string="Reject Request" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
             </form>
         </field>
     </record>
