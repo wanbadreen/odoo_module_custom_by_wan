@@ -272,16 +272,16 @@
                     </span>
                 </a>
 
-                <section class="ip-card">
+                <a class="ip-card" href="/internal/orders" style="text-decoration:none;color:inherit;">
                     <div class="ip-icon">&#128203;</div>
                     <h2>My Orders</h2>
                     <div class="ip-muted">
                         View your purchase history.
                     </div>
                     <span class="ip-status">
-                        Coming soon
+                        View Orders &#8594;
                     </span>
-                </section>
+                </a>
 
                 <a t-if="is_boss" class="ip-card" href="/internal/requests" style="text-decoration:none;color:inherit;">
                     <div class="ip-icon">&#128221;</div>

@@ -157,3 +157,9 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Queue individual Odoo mail records on successful submission, approval, rejection or standard purchase; custom approval also queues purchase information.
 - Private helper, per-recipient savepoints and unique event/recipient audit prevent duplicate queue entries. No synchronous SMTP call. Audit model has no direct ACL; inspect via authorized staging shell.
 - No retroactive emails. Recipients must be configured manually; no inferred contacts or addresses. Test queue in neutralized staging, not actual delivery.
+
+## Version 18.0.1.6.0 — My Orders history (Step 08A)
+
+- Staff and Boss can view their own confirmed/cancelled Internal Portal sales orders only, scoped to authenticated user, exact linked contact and configured company.
+- Displays recorded order total, date, delivery method and standard/approved custom type; filters by actual sales order state and paginates 20 orders per page.
+- No new ORM access, order writes or customer order exposure. Existing portal authorization still applies. Detail page, fulfillment status, AWB and cancellation are separate upcoming steps.

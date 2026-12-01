@@ -1,0 +1,36 @@
+<odoo>
+    <template id="portal_order_history" name="Internal Portal My Orders">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <a href="/internal">&#8592; Dashboard</a>
+            <h1>My Orders</h1>
+            <p class="ip-muted">Your confirmed and cancelled purchases made through the Internal Portal.</p>
+            <nav style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;" aria-label="Order filters">
+                <a t-foreach="filters" t-as="item" t-att-href="'/internal/orders?state=' + item[0]"
+                   t-att-style="'padding:9px;border-radius:7px;text-decoration:none;' + ('background:#183d35;color:white;' if state == item[0] else 'background:white;color:#285642;')"
+                   t-out="item[1]"/>
+            </nav>
+            <p class="ip-muted"><t t-out="total_count"/> order(s) found.</p>
+            <section t-if="not orders" class="ip-card">
+                <h2>No orders found</h2>
+                <p class="ip-muted">Confirmed Internal Portal purchases will appear here.</p>
+                <a href="/internal/shop">Browse Products</a>
+            </section>
+            <article t-foreach="orders" t-as="item" class="ip-card"
+                     style="display:block;margin:12px 0;min-height:0;overflow-wrap:anywhere;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <strong t-out="item['name']"/>
+                    <span t-att-style="'display:inline-block;padding:5px 10px;border-radius:12px;font-size:12px;font-weight:bold;' + ('background:#fbe9e7;color:#9b3030;' if item['state'] == 'cancel' else 'background:#e3eee8;color:#285642;')"
+                          t-out="item['state_label']"/>
+                </div>
+                <p class="ip-muted"><t t-out="item['date']"/> · <t t-out="item['type']"/></p>
+                <div>Delivery Method: <t t-out="item['delivery']"/></div>
+                <p>Order Total: <strong t-out="item['total']"/></p>
+            </article>
+            <nav t-if="pages > 1" style="display:flex;justify-content:space-between;gap:12px;" aria-label="Pagination">
+                <a t-if="page > 1" t-att-href="'/internal/orders?state=%s&amp;page=%s' % (state, page - 1)">Previous</a>
+                <span>Page <t t-out="page"/> of <t t-out="pages"/></span>
+                <a t-if="page &lt; pages" t-att-href="'/internal/orders?state=%s&amp;page=%s' % (state, page + 1)">Next</a>
+            </nav>
+        </t>
+    </template>
+</odoo>
