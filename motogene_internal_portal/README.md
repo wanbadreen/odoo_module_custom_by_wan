@@ -117,3 +117,10 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Display original and requested subtotals in cart and checkout; ordinary pricing remains unchanged.
 - Any saved override blocks standard checkout server-side, even after role changes. Owners may clear overrides.
 - No purchase request submission or approval yet. Technical input limit: 12 integer digits and currency decimal precision.
+
+## Version 18.0.1.5.2 — Purchase request submission (Step 07C)
+
+- Boss-only CSRF-protected submission with mandatory reason and confirmation, bound to owner, exact reviewed prices, warehouse, currency and cart revision.
+- Entire cart saved as a pending immutable price and delivery snapshot; no SO, DO, shipping contact or reservation created.
+- Owner-scoped receipt and idempotent replay; cart cleared only after successful request creation inside a savepoint.
+- Standard confirmation still rejects any custom price. Admin approval, cancellation, history and notifications are not yet implemented.
