@@ -283,6 +283,12 @@
                     </span>
                 </section>
 
+                <a t-if="is_boss" class="ip-card" href="/internal/requests" style="text-decoration:none;color:inherit;">
+                    <div class="ip-icon">&#128221;</div>
+                    <h2>My Purchase Requests</h2>
+                    <div class="ip-muted">View approval status and manage pending requests.</div>
+                    <span class="ip-status">View Requests &#8594;</span>
+                </a>
                 <t t-if="is_boss">
                     <section class="ip-card">
                         <div class="ip-icon">&#128230;</div>
