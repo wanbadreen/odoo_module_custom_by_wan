@@ -12,10 +12,17 @@
                 <p>Customer: <strong t-out="order['customer']"/></p>
                 <p>Sales Order: <strong t-out="order['name']"/></p>
                 <p>Delivery Method: <strong t-out="order['delivery']"/></p>
-                <div>Delivery Order(s):
-                    <span t-if="not order['delivery_names']">None active</span>
-                    <div t-foreach="order['delivery_names']" t-as="name" t-out="name"/>
-                </div>
+                <section style="padding:14px;background:#eef1ef;border-radius:8px;">
+                    <h2 style="margin-top:0;">Delivery Status</h2>
+                    <strong t-out="order['fulfillment']['label']"/>
+                    <p class="ip-muted">Based on warehouse transfer records. Reserved stock is not a collection notice; dispatched is not courier delivery confirmation.</p>
+                    <h3>Delivery Order(s)</h3>
+                    <p t-if="not order['fulfillment']['pickings']">No outgoing delivery order yet.</p>
+                    <div t-foreach="order['fulfillment']['pickings']" t-as="picking" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #dce4df;">
+                        <strong t-out="picking['name']"/>
+                        <span t-out="picking['label']"/>
+                    </div>
+                </section>
                 <t t-if="order['recipient']">
                     <h2>Delivery Recipient</h2>
                     <div t-foreach="order['recipient']" t-as="value" t-out="value"/>
