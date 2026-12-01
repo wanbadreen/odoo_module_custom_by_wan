@@ -25,11 +25,12 @@
                 @media (max-width:480px) {.ip-product {padding:12px;} .ip-product-name {font-size:14px;} .ip-price {font-size:19px;} .ip-shop-title {font-size:24px;}}
 
                 .ip-qty-wrap {display:flex;flex-direction:column;gap:6px;min-width:0;}
+                .ip-cart-form .ip-qty-wrap {flex:0 0 152px;width:152px;}
                 .ip-qty-label {font-size:12px;font-weight:600;color:#66766e;}
-                .ip-qty-stepper {display:flex;align-items:stretch;border:1px solid #cddbd3;border-radius:9px;overflow:hidden;background:white;width:100%;max-width:180px;}
+                .ip-qty-stepper {display:flex;align-items:stretch;border:1px solid #cddbd3;border-radius:9px;overflow:hidden;background:white;width:100%;max-width:180px;min-width:0;}
                 .ip-qty-stepper button {flex:0 0 40px;min-height:42px;border:0;background:#edf3ef;color:#183d35;font-size:22px;cursor:pointer;padding:0;}
                 .ip-qty-stepper button:hover {background:#dce9e1;}
-                .ip-qty-stepper input[type=number] {flex:1;width:0;min-width:0;border:0;border-left:1px solid #dce4df;border-right:1px solid #dce4df;border-radius:0;text-align:center;font-size:16px;font-weight:600;padding:4px 0;appearance:textfield;-moz-appearance:textfield;}
+                .ip-qty-stepper input[type=number] {flex:1 1 64px;width:64px;min-width:36px;border:0;border-left:1px solid #dce4df;border-right:1px solid #dce4df;border-radius:0;text-align:center;font-size:16px;font-weight:600;padding:4px 0;appearance:textfield;-moz-appearance:textfield;}
                 .ip-qty-stepper input::-webkit-inner-spin-button,.ip-qty-stepper input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0;}
                 .ip-qty-stepper :focus-visible {outline:2px solid #287451;outline-offset:-2px;}
                 @media (max-width:480px) {.ip-qty-stepper button {flex-basis:34px;min-height:44px;}}
