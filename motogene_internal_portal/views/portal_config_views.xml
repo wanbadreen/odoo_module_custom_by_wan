@@ -39,6 +39,11 @@
                         <field name="currency_id"/>
                     </group>
 
+                    <group string="Delivery Methods">
+                        <field name="allow_pickup"/>
+                        <field name="allow_gdex"/>
+                    </group>
+
                     <group string="Pricing">
                         <field name="allowed_pricelist_ids"
                                widget="many2many_tags"
