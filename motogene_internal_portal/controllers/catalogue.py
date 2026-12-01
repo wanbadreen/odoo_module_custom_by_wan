@@ -926,3 +926,60 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "delivery_names": ", ".join(order.picking_ids.filtered(
                 lambda p: p.picking_type_code == "outgoing" and p.state != "cancel").mapped("name")),
         })
+
+    def _internal_order_owner_domain(self, context):
+        return [
+            ("is_internal_portal_order", "=", True),
+            ("internal_portal_user_id", "=", request.env.uid),
+            ("partner_id", "=", context["partner"].id),
+            ("company_id", "=", context["config"].company_id.id),
+            ("state", "in", ["sale", "cancel"]),
+        ]
+
+    @http.route("/internal/orders", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_order_history(self, state="all", page="1", **kwargs):
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        state = state if state in ("all", "sale", "cancel") else "all"
+        try:
+            page = max(1, min(int(page), 1000000))
+        except (ValueError, TypeError, OverflowError):
+            page = 1
+        company = context["config"].company_id
+        Order = request.env["sale.order"].sudo().with_company(company).with_context(
+            allowed_company_ids=[company.id])
+        domain = self._internal_order_owner_domain(context)
+        if state != "all":
+            domain.append(("state", "=", state))
+        size = 20
+        total = Order.search_count(domain)
+        pages = max(1, (total + size - 1) // size)
+        page = min(page, pages)
+        orders = Order.search(domain, order="date_order desc, id desc",
+                              limit=size, offset=(page - 1) * size)
+        purchases = request.env["motogene.internal.purchase.request"].sudo().search(
+            self._purchase_request_owner_domain(context) + [
+                ("state", "=", "approved"), ("sale_order_id", "in", orders.ids),
+            ]) if orders else request.env["motogene.internal.purchase.request"].sudo().browse()
+        custom_ids = set(purchases.mapped("sale_order_id").ids)
+        values = []
+        for order in orders:
+            values.append({
+                "name": order.name,
+                "date": fields.Datetime.context_timestamp(
+                    request.env.user, order.date_order).strftime("%d %b %Y, %H:%M")
+                    if order.date_order else "",
+                "state": order.state,
+                "state_label": "Cancelled" if order.state == "cancel" else "Confirmed",
+                "type": "Approved Custom Purchase" if order.id in custom_ids else "Standard Purchase",
+                "total": self._cart_money(order.currency_id, order.amount_total),
+                "delivery": {"Normal": "GDEX Normal Delivery", "Pickup": "Self Collection"}.get(
+                    order.x_studio_order_type, "Not specified"),
+            })
+        return self._render_page("motogene_internal_portal.portal_order_history", {
+            "orders": values, "state": state, "page": page, "pages": pages,
+            "total_count": total,
+            "filters": [("all", "All"), ("sale", "Confirmed"), ("cancel", "Cancelled")],
+        })
