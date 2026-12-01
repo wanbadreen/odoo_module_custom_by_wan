@@ -102,3 +102,11 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - No invoice, payment, AWB or DO validation automation.
 - Promotion program eligibility and loyalty program evaluation hooks exclude internal orders. Installed third-party overrides require runtime verification, including loyalty balances and coupon creation.
 - Taxes use standard Odoo order computation; confirmation fails closed if final total differs from reviewed subtotal. Taxed products require a tax-aware review before use.
+
+## Version 18.0.1.5.0 — Purchase request foundation (Step 07A)
+
+- Dedicated request and line snapshots with original/requested prices, delivery details, status and review metadata.
+- Admin-only read access and company record rules; no direct portal ORM access or manual CRUD.
+- Read-only backend Purchase Requests menu, default pending filter.
+- No submission, approval, cancellation or notification actions yet. Existing checkout remains unchanged.
+- RM0 supported; negative and nonfinite prices rejected. Runtime validation is required before enabling any new workflow.
