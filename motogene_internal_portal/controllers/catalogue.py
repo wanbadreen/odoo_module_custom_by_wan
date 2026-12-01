@@ -6,6 +6,7 @@ import json
 import logging
 
 from odoo.exceptions import UserError
+from psycopg2 import errors as pg_errors
 
 from odoo import http
 from odoo.http import request
@@ -213,6 +214,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "all_valid": all_valid,
             "total_quantity": total_quantity,
             "total_display": self._cart_money(currency, total),
+            "total_amount": currency.round(total),
         }
 
     @http.route("/internal/cart", type="http", auth="user",
@@ -528,8 +530,12 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                     "order_line": lines,
                 })
                 order._internal_assert_no_rewards()
+                if not company.currency_id.is_zero(order.amount_total - summary["total_amount"]):
+                    raise UserError("Order total differs from reviewed product subtotal.")
                 order.action_confirm()
                 order._internal_assert_no_rewards()
+                if not company.currency_id.is_zero(order.amount_total - summary["total_amount"]):
+                    raise UserError("Confirmed order total differs from review.")
                 if order.state != "sale":
                     raise UserError("Sales order was not confirmed.")
                 deliveries = order.picking_ids.filtered(
@@ -549,6 +555,8 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                     "recipient_street2": False, "recipient_postcode": False,
                     "recipient_city": False, "recipient_state_id": False,
                 })
+        except (pg_errors.SerializationFailure, pg_errors.DeadlockDetected):
+            raise
         except Exception:
             _logger.exception("Internal purchase confirmation failed for user %s", request.env.uid)
             return fail("failed")
