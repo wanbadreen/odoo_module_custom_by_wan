@@ -238,6 +238,8 @@ class InternalPurchaseRequest(models.Model):
                 "decision_unread": True, "decision_read_at": False,
                 "reviewed_by_id": reviewer, "reviewed_at": fields.Datetime.now(),
             })
+            config._queue_internal_notification("request_approved", purchase=purchase)
+            config._queue_internal_notification("purchase_confirmed", order=order)
         return True
 
     def _assert_order_matches_snapshot(self, order):
@@ -282,6 +284,11 @@ class InternalPurchaseRequest(models.Model):
             "decision_unread": True, "decision_read_at": False,
             "reviewed_by_id": reviewer, "reviewed_at": fields.Datetime.now(),
         })
+        config = purchase.env["motogene.internal.config"].sudo().search([
+            ("company_id", "=", purchase.company_id.id), ("active", "=", True),
+        ], limit=1)
+        if config:
+            config._queue_internal_notification("request_rejected", purchase=purchase)
         return True
 
 
