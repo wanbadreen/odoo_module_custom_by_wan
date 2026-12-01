@@ -270,14 +270,22 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         return redirect()
 
 
-    def _delivery_values(self, context, cart):
+    def _allowed_delivery_methods(self, context):
         config = context["config"]
+        partner = context["partner"]
+        return {
+            "pickup": bool(config.allow_pickup and partner.internal_portal_allow_pickup),
+            "gdex": bool(config.allow_gdex and partner.internal_portal_allow_gdex),
+        }
+
+    def _delivery_values(self, context, cart):
+        allowed = self._allowed_delivery_methods(context)
         country = request.env.ref("base.my").sudo()
         states = request.env["res.country.state"].sudo().search(
             [("country_id", "=", country.id)], order="name")
         return {
-            "allow_pickup": config.allow_pickup,
-            "allow_gdex": config.allow_gdex,
+            "allow_pickup": allowed["pickup"],
+            "allow_gdex": allowed["gdex"],
             "method": cart.delivery_method if cart else "pickup",
             "name": cart.recipient_name or "" if cart else "",
             "phone": cart.recipient_phone or "" if cart else "",
@@ -305,8 +313,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         if not cart or not cart.line_ids:
             return fail("empty")
 
-        config = context["config"]
-        allowed = {"pickup": config.allow_pickup, "gdex": config.allow_gdex}
+        allowed = self._allowed_delivery_methods(context)
         if method not in allowed or not allowed[method]:
             return fail("delivery")
 
@@ -351,10 +358,10 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         return request.redirect("/internal/cart?delivery_saved=1", code=303)
 
     def _checkout_delivery_problem(self, context, cart):
-        config = context["config"]
+        allowed = self._allowed_delivery_methods(context)
         if cart.delivery_method == "pickup":
-            return "" if config.allow_pickup else "delivery"
-        if cart.delivery_method != "gdex" or not config.allow_gdex:
+            return "" if allowed["pickup"] else "delivery"
+        if cart.delivery_method != "gdex" or not allowed["gdex"]:
             return "delivery"
         required = {
             "recipient_name": 120,
@@ -401,5 +408,5 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "pricelist_name": context["pricelist"].name,
             "delivery": self._delivery_values(context, cart),
             "delivery_display": self._cart_money(context["pricelist"].currency_id, 0.0)
-                                if cart.delivery_method == "pickup" else "Not calculated",
+                                if cart.delivery_method == "pickup" else "Free Delivery",
         })
