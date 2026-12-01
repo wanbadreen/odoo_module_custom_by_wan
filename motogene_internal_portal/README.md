@@ -139,3 +139,9 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - CSRF-protected confirmed cancellation of pending requests only; same request row lock as admin approval and rejection. Repeated cancellation is harmless.
 - Cancelled records remain for audit; no cart restoration or SO/DO changes. History requires current Boss access.
 - Notification badge and email remain separate upcoming steps.
+
+## Version 18.0.1.5.5 — Persistent request badges (Step 07F)
+
+- Admin home tile counts pending requests under normal company rules; badge opens pending list and refreshes every 60 seconds or on visibility change.
+- Boss dashboard counts own unread approved/rejected decisions. History shows New and the detail page provides a CSRF-protected Mark as Read action.
+- Decisions after upgrade generate unread flags; historical decisions are not backfilled. No notification email yet.
