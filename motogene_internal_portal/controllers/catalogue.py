@@ -168,21 +168,18 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "delivery": "Select an available delivery method.",
             "recipient": "Complete all required recipient details with a valid Malaysian postcode, state and phone number.",
             "empty": "Your cart is empty.",
+            "review": "Resolve unavailable items before reviewing your purchase.",
         }
 
-    @http.route("/internal/cart", type="http", auth="user",
-                methods=["GET"], website=True, sitemap=False)
-    def internal_cart(self, error="", **kwargs):
-        context = self._get_portal_context()
-        if not context:
-            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
-        cart = self._cart_record(context)
+    def _cart_summary(self, context, cart):
         currency = context["pricelist"].currency_id
         messages = self._cart_errors()
         lines = []
         total = 0.0
-        all_valid = True
+        all_valid = bool(cart and cart.line_ids)
+        total_quantity = 0
         for line in cart.line_ids:
+            total_quantity += line.quantity
             product = self._cart_product(context, line.product_id.id)
             price, problem = self._cart_quote(context, product, line.quantity)
             subtotal = currency.round(price * line.quantity) if price is not None else None
@@ -201,10 +198,24 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 "subtotal_display": self._cart_money(currency, subtotal) if subtotal is not None else "",
                 "error": messages.get(problem, ""),
             })
-        return self._render_page("motogene_internal_portal.portal_cart", {
+        return {
             "lines": lines,
             "all_valid": all_valid,
+            "total_quantity": total_quantity,
             "total_display": self._cart_money(currency, total),
+        }
+
+    @http.route("/internal/cart", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_cart(self, error="", **kwargs):
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        cart = self._cart_record(context)
+        summary = self._cart_summary(context, cart)
+        messages = self._cart_errors()
+        return self._render_page("motogene_internal_portal.portal_cart", {
+            **summary,
             "pricelist_name": context["pricelist"].name,
             "csrf_token": request.csrf_token(),
             "error": messages.get(error, ""),
@@ -275,6 +286,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "postcode": cart.recipient_postcode or "" if cart else "",
             "city": cart.recipient_city or "" if cart else "",
             "state_id": cart.recipient_state_id.id if cart else False,
+            "state_name": cart.recipient_state_id.name or "" if cart else "",
             "states": [{"id": state.id, "name": state.name} for state in states],
         }
 
@@ -337,3 +349,57 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
 
         cart.write(values)
         return request.redirect("/internal/cart?delivery_saved=1", code=303)
+
+    def _checkout_delivery_problem(self, context, cart):
+        config = context["config"]
+        if cart.delivery_method == "pickup":
+            return "" if config.allow_pickup else "delivery"
+        if cart.delivery_method != "gdex" or not config.allow_gdex:
+            return "delivery"
+        required = {
+            "recipient_name": 120,
+            "recipient_phone": 30,
+            "recipient_street": 200,
+            "recipient_postcode": 5,
+            "recipient_city": 100,
+        }
+        for field, maximum in required.items():
+            value = (cart[field] or "").strip()
+            if not value or len(value) > maximum:
+                return "recipient"
+        if len(cart.recipient_street2 or "") > 200:
+            return "recipient"
+        postcode = cart.recipient_postcode
+        phone = cart.recipient_phone
+        digits = "".join(c for c in phone if c in "0123456789")
+        if len(postcode) != 5 or any(c not in "0123456789" for c in postcode):
+            return "recipient"
+        if not 7 <= len(digits) <= 15 or any(c not in "0123456789+ -()" for c in phone):
+            return "recipient"
+        if not cart.recipient_state_id or cart.recipient_state_id.country_id != request.env.ref("base.my").sudo():
+            return "recipient"
+        return ""
+
+    @http.route("/internal/checkout", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_checkout(self, **kwargs):
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        cart = self._cart_record(context)
+        if not cart or not cart.line_ids:
+            return request.redirect("/internal/cart?error=empty", code=303)
+        summary = self._cart_summary(context, cart)
+        if not summary["all_valid"]:
+            return request.redirect("/internal/cart?error=review", code=303)
+        problem = self._checkout_delivery_problem(context, cart)
+        if problem:
+            return request.redirect("/internal/cart?error=" + problem, code=303)
+        return self._render_page("motogene_internal_portal.portal_checkout", {
+            **summary,
+            "customer_name": context["partner"].name,
+            "pricelist_name": context["pricelist"].name,
+            "delivery": self._delivery_values(context, cart),
+            "delivery_display": self._cart_money(context["pricelist"].currency_id, 0.0)
+                                if cart.delivery_method == "pickup" else "Not calculated",
+        })
