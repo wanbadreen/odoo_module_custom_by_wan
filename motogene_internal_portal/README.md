@@ -132,3 +132,10 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Creates confirmed SO and reserved outgoing DOs in a savepoint, verifies price/quantity/rewards and actual reservations, and links the reviewer and order only after success.
 - Reject requires a reason through an admin-only wizard; no SO or DO created.
 - No notification, owner cancellation or history implementation yet. Tax mismatch fails closed. Runtime testing required for RM0, third-party overrides, rollback and concurrency.
+
+## Version 18.0.1.5.4 — Request history and owner cancellation (Step 07E)
+
+- Boss-only owner-scoped history, status filters, 20-record pagination and request detail with saved price and delivery snapshots, rejection reason and linked order references.
+- CSRF-protected confirmed cancellation of pending requests only; same request row lock as admin approval and rejection. Repeated cancellation is harmless.
+- Cancelled records remain for audit; no cart restoration or SO/DO changes. History requires current Boss access.
+- Notification badge and email remain separate upcoming steps.
