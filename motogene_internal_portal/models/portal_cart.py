@@ -1,4 +1,7 @@
-from odoo import fields, models
+import math
+
+from odoo import api, fields, models, _
+from odoo.exceptions import ValidationError
 
 
 class InternalPortalCart(models.Model):
@@ -38,6 +41,16 @@ class InternalPortalCartLine(models.Model):
     company_id = fields.Many2one("res.company", related="cart_id.company_id", store=True)
     product_id = fields.Many2one("product.product", required=True, ondelete="cascade", check_company=True)
     quantity = fields.Integer(required=True, default=1)
+    custom_price_enabled = fields.Boolean(default=False, copy=False)
+    custom_unit_price = fields.Float(digits="Product Price", copy=False)
+
+    @api.constrains("custom_unit_price", "custom_price_enabled")
+    def _check_custom_price(self):
+        for line in self:
+            if not math.isfinite(line.custom_unit_price) or line.custom_unit_price < 0:
+                raise ValidationError(_("Custom price must be finite and nonnegative."))
+            if not line.custom_price_enabled and line.custom_unit_price:
+                raise ValidationError(_("Clear the custom price when disabling the override."))
 
     _sql_constraints = [
         ("unique_product", "unique(cart_id, product_id)", "Product already exists in this cart."),
