@@ -937,9 +937,71 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             ("state", "in", ["sale", "cancel"]),
         ]
 
+    def _internal_fulfillment(self, order):
+        # Only outgoing transfers belonging to this order and company.
+        pickings = order.picking_ids.filtered(
+            lambda p: p.picking_type_code == "outgoing" and p.company_id == order.company_id)
+        active = pickings.filtered(lambda p: p.state != "cancel")
+        done = active.filtered(lambda p: p.state == "done")
+        pending = active - done
+        pickup = order.x_studio_order_type == "Pickup"
+        gdex = order.x_studio_order_type == "Normal"
+        labels = {
+            "order_cancelled": "Order Cancelled",
+            "awaiting": "Awaiting Fulfillment",
+            "processing": "Processing",
+            "stock": "Awaiting Stock",
+            "reserved": "Stock Reserved" if pickup else ("Preparing Shipment" if gdex else "Stock Reserved"),
+            "partial": "Partially Fulfilled",
+            "done": "Collected" if pickup else ("Dispatched" if gdex else "Fulfilled"),
+            "delivery_cancelled": "Delivery Cancelled",
+        }
+        picking_codes = {
+            "draft": "processing", "waiting": "processing", "confirmed": "stock",
+            "assigned": "reserved", "done": "done", "cancel": "delivery_cancelled",
+        }
+        # Check gross outbound quantities against the current physical order
+        # demand. A cancelled remainder must not imply full fulfillment.
+        demand_lines = order.order_line.filtered(
+            lambda l: not l.display_type and not l.is_delivery and l.product_id.is_storable
+            and l.product_uom_qty > 0)
+        complete = bool(demand_lines)
+        for line in demand_lines:
+            moves = done.move_ids.filtered(
+                lambda m: m.state == "done" and m.sale_line_id == line
+                and m.product_id == line.product_id and m.location_dest_id.usage == "customer")
+            quantity = sum(m.product_uom._compute_quantity(
+                m.quantity, line.product_uom, round=False) for m in moves)
+            if fields.Float.compare(quantity, line.product_uom_qty,
+                                    precision_rounding=line.product_uom.rounding) < 0:
+                complete = False
+                break
+        if order.state == "cancel":
+            code = "order_cancelled"
+        elif not pickings:
+            code = "awaiting"
+        elif not active:
+            code = "delivery_cancelled"
+        elif done:
+            code = "done" if not pending and complete else "partial"
+        elif any(p.state == "confirmed" for p in pending):
+            code = "stock"
+        elif all(p.state == "assigned" for p in pending):
+            code = "reserved"
+        else:
+            code = "processing"
+        return {
+            "code": code,
+            "label": labels[code],
+            "pickings": [{
+                "name": p.name,
+                "label": labels[picking_codes.get(p.state, "processing")],
+            } for p in pickings.sorted("id")],
+        }
+
     @http.route("/internal/orders", type="http", auth="user",
                 methods=["GET"], website=True, sitemap=False)
-    def internal_order_history(self, state="all", page="1", **kwargs):
+    def internal_order_history(self, state="all", page="1", fulfillment="all", **kwargs):
         context = self._get_portal_context()
         if not context:
             return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
@@ -954,12 +1016,30 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         domain = self._internal_order_owner_domain(context)
         if state != "all":
             domain.append(("state", "=", state))
+        fulfillment_filters = [
+            ("all", "All delivery statuses"), ("awaiting", "Awaiting Fulfillment"),
+            ("processing", "Processing"), ("stock", "Awaiting Stock"),
+            ("reserved", "Reserved / Preparing"), ("partial", "Partially Fulfilled"),
+            ("done", "Collected / Dispatched"), ("delivery_cancelled", "Delivery Cancelled"),
+            ("order_cancelled", "Order Cancelled"),
+        ]
+        if fulfillment not in dict(fulfillment_filters):
+            fulfillment = "all"
         size = 20
-        total = Order.search_count(domain)
-        pages = max(1, (total + size - 1) // size)
-        page = min(page, pages)
-        orders = Order.search(domain, order="date_order desc, id desc",
-                              limit=size, offset=(page - 1) * size)
+        # Filter the authorized order set before pagination. No cross-user scan.
+        if fulfillment != "all":
+            matching = Order.search(domain, order="date_order desc, id desc").filtered(
+                lambda o: self._internal_fulfillment(o)["code"] == fulfillment)
+            total = len(matching)
+            pages = max(1, (total + size - 1) // size)
+            page = min(page, pages)
+            orders = matching[(page - 1) * size:page * size]
+        else:
+            total = Order.search_count(domain)
+            pages = max(1, (total + size - 1) // size)
+            page = min(page, pages)
+            orders = Order.search(domain, order="date_order desc, id desc",
+                                  limit=size, offset=(page - 1) * size)
         purchases = request.env["motogene.internal.purchase.request"].sudo().search(
             self._purchase_request_owner_domain(context) + [
                 ("state", "=", "approved"), ("sale_order_id", "in", orders.ids),
@@ -969,6 +1049,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         for order in orders:
             values.append({
                 "id": order.id,
+                "fulfillment": self._internal_fulfillment(order),
                 "name": order.name,
                 "date": fields.Datetime.context_timestamp(
                     request.env.user, order.date_order).strftime("%d %b %Y, %H:%M")
@@ -983,6 +1064,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         return self._render_page("motogene_internal_portal.portal_order_history", {
             "orders": values, "state": state, "page": page, "pages": pages,
             "total_count": total,
+            "fulfillment": fulfillment, "fulfillment_filters": fulfillment_filters,
             "filters": [("all", "All"), ("sale", "Confirmed"), ("cancel", "Cancelled")],
         })
 
@@ -1069,6 +1151,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 "type": "Approved Custom Purchase" if purchase else "Standard Purchase",
                 "delivery": delivery,
                 "delivery_names": deliveries.mapped("name"),
+                "fulfillment": self._internal_fulfillment(order),
                 "recipient": recipient,
                 "lines": lines,
                 "delivery_fee": money(delivery_fee),

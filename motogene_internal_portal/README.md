@@ -169,3 +169,10 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Read-only detail route checks the same exact owner/company/internal order domain as the list; malformed or unauthorized IDs return 403.
 - Clickable history cards and purchase success link; actual SO line pricing, tax, delivery fee, active outgoing DO references and current GDEX shipping contact. Custom request snapshot shown separately from live order values, with Boss-only link to owned request.
 - No stock, order, payment or access changes. Fulfillment status and AWB tracking remain separate steps.
+
+## Version 18.0.1.6.2 — Delivery status mapping (Step 08C)
+
+- Separate SO and warehouse fulfillment status, per outgoing DO state, including cancelled transfers and partial/backorder handling.
+- Completion requires all non-cancelled outgoing transfers done and gross completed outbound quantity covering current storable SO demand. Returns and courier receipt are not tracked by this status.
+- Owner-scoped delivery status filters apply before pagination; filtered views evaluate the user's matching order history in memory. No new stored status or write operations.
+- Reserved does not mean ready for collection. Dispatched means warehouse validation, not courier delivery confirmation.
