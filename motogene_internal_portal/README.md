@@ -163,3 +163,9 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Staff and Boss can view their own confirmed/cancelled Internal Portal sales orders only, scoped to authenticated user, exact linked contact and configured company.
 - Displays recorded order total, date, delivery method and standard/approved custom type; filters by actual sales order state and paginates 20 orders per page.
 - No new ORM access, order writes or customer order exposure. Existing portal authorization still applies. Detail page, fulfillment status, AWB and cancellation are separate upcoming steps.
+
+## Version 18.0.1.6.1 — My Orders detail (Step 08B)
+
+- Read-only detail route checks the same exact owner/company/internal order domain as the list; malformed or unauthorized IDs return 403.
+- Clickable history cards and purchase success link; actual SO line pricing, tax, delivery fee, active outgoing DO references and current GDEX shipping contact. Custom request snapshot shown separately from live order values, with Boss-only link to owned request.
+- No stock, order, payment or access changes. Fulfillment status and AWB tracking remain separate steps.
