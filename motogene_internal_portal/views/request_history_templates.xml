@@ -13,6 +13,7 @@
             <a t-foreach="purchases" t-as="item" t-att-href="'/internal/requests/detail?reference=' + item['reference']"
                class="ip-card" style="display:block;margin:12px 0;text-decoration:none;color:inherit;min-height:0;overflow-wrap:anywhere;">
                 <strong t-out="item['name']"/>
+                <span t-if="item['decision_unread']" style="background:#b42332;color:white;border-radius:12px;padding:3px 8px;font-size:12px;">New</span>
                 <div class="ip-muted" t-out="item['requested_at']"/>
                 <p><span class="ip-role" t-out="item['state_label']"/></p>
                 <div>Original: <t t-out="item['original_total']"/></div>
@@ -59,6 +60,11 @@
                 <p t-if="purchase['cancelled_at']">Cancelled: <t t-out="purchase['cancelled_at']"/></p>
                 <p t-if="purchase['order_name']">Sales Order: <strong t-out="purchase['order_name']"/></p>
                 <p t-if="purchase['delivery_names']">Delivery Order: <strong t-out="purchase['delivery_names']"/></p>
+                <form t-if="purchase['decision_unread']" method="post" action="/internal/requests/read">
+                    <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                    <input type="hidden" name="reference" t-att-value="purchase['reference']"/>
+                    <button type="submit" style="background:#183d35;color:white;border:0;border-radius:7px;padding:10px 14px;cursor:pointer;">Mark as Read</button>
+                </form>
                 <form t-if="purchase['can_cancel']" method="post" action="/internal/requests/cancel" style="border-top:1px solid #dce4df;padding-top:16px;">
                     <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
                     <input type="hidden" name="reference" t-att-value="purchase['reference']"/>
