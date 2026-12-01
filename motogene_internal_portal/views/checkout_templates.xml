@@ -1,0 +1,71 @@
+<odoo>
+    <template id="portal_checkout" name="Internal Portal Purchase Review">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <style>
+                .ip-review-card {background:white;border:1px solid #dce4df;border-radius:12px;padding:20px;margin:16px 0;overflow-wrap:anywhere;}
+                .ip-review-card h2 {font-size:19px;margin:0 0 16px;}
+                .ip-review-line {display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #e5ebe7;}
+                .ip-review-line:last-child {border-bottom:0;}
+                .ip-review-line img {width:64px;height:64px;object-fit:contain;}
+                .ip-review-info {flex:1;min-width:0;}
+                .ip-review-amount {font-weight:bold;text-align:right;}
+                .ip-review-row {display:flex;justify-content:space-between;gap:12px;margin:12px 0;}
+                .ip-review-button {width:100%;padding:14px;border:0;border-radius:8px;background:#e1e6e3;color:#65746b;font-size:16px;font-weight:bold;}
+                .ip-review-link {color:#285642;text-decoration:none;}
+                .ip-review-address {line-height:1.7;}
+                @media (max-width:480px) {.ip-review-card {padding:15px;} .ip-review-line {gap:8px;flex-wrap:wrap;} .ip-review-line img {width:48px;height:48px;}}
+            </style>
+            <a href="/internal/cart" class="ip-review-link">&#8592; Back to Shopping Cart</a>
+            <h1>Review Your Purchase</h1>
+            <p class="ip-muted">Check your products, current prices and saved delivery details.</p>
+            <section class="ip-review-card">
+                <h2>Purchaser Information</h2>
+                <div class="ip-muted">Customer</div>
+                <strong t-out="customer_name"/>
+                <p class="ip-muted">Assigned Pricelist: <strong t-out="pricelist_name"/></p>
+            </section>
+            <section class="ip-review-card">
+                <h2>Order Summary</h2>
+                <article t-foreach="lines" t-as="line" class="ip-review-line">
+                    <img t-if="line['image_uri']" t-att-src="line['image_uri']" t-att-alt="line['name']"/>
+                    <div class="ip-review-info">
+                        <strong t-out="line['name']"/>
+                        <div class="ip-muted" t-out="line['sku']"/>
+                        <div class="ip-muted"><t t-out="line['quantity']"/> &#215; <t t-out="line['price_display']"/></div>
+                    </div>
+                    <div class="ip-review-amount" t-out="line['subtotal_display']"/>
+                </article>
+            </section>
+            <section class="ip-review-card">
+                <h2>Delivery Information</h2>
+                <t t-if="delivery['method'] == 'gdex'">
+                    <strong>GDEX Normal Delivery</strong>
+                    <div class="ip-review-address">
+                        <div t-out="delivery['name']"/>
+                        <div t-out="delivery['phone']"/>
+                        <div t-out="delivery['street']"/>
+                        <div t-if="delivery['street2']" t-out="delivery['street2']"/>
+                        <div><t t-out="delivery['postcode']"/> <t t-out="delivery['city']"/>, <t t-out="delivery['state_name']"/>, Malaysia</div>
+                    </div>
+                </t>
+                <t t-else="">
+                    <strong>Self Collection — HQ</strong>
+                    <p class="ip-muted">Collection from the configured HQ warehouse.</p>
+                </t>
+                <p><a href="/internal/cart" class="ip-review-link">Edit delivery details</a></p>
+            </section>
+            <section class="ip-review-card">
+                <h2>Purchase Summary</h2>
+                <div class="ip-review-row"><span>Product quantity</span><strong><t t-out="total_quantity"/> units</strong></div>
+                <div class="ip-review-row"><span>Delivery charges</span><strong t-out="delivery_display"/></div>
+                <div class="ip-review-row"><span>Payment required now</span><strong>No</strong></div>
+                <hr/>
+                <div class="ip-review-row"><strong>Product Subtotal</strong><strong t-out="total_display"/></div>
+                <p class="ip-muted">Taxes and GDEX charges are not included. Stock is not reserved. Prices and availability will be checked again before order confirmation.</p>
+                <label><input type="checkbox"/> I have reviewed my purchase and delivery details.</label>
+                <p><button type="button" class="ip-review-button" disabled="disabled">Confirm Purchase</button></p>
+                <p class="ip-muted">Order creation will be enabled in a later release. No order has been placed.</p>
+            </section>
+        </t>
+    </template>
+</odoo>
