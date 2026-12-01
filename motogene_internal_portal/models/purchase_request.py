@@ -46,6 +46,8 @@ class InternalPurchaseRequest(models.Model):
     reviewed_at = fields.Datetime(readonly=True, copy=False)
     rejection_reason = fields.Text(readonly=True, copy=False)
     cancelled_at = fields.Datetime(readonly=True, copy=False)
+    decision_unread = fields.Boolean(default=False, readonly=True, copy=False, index=True)
+    decision_read_at = fields.Datetime(readonly=True, copy=False)
     sale_order_id = fields.Many2one("sale.order", readonly=True, ondelete="restrict",
                                     check_company=True, copy=False)
     picking_ids = fields.One2many(related="sale_order_id.picking_ids", readonly=True)
@@ -71,6 +73,23 @@ class InternalPurchaseRequest(models.Model):
                 raise ValidationError(_("Requester must match the customer contact."))
             if record.currency_id != record.company_id.currency_id or record.currency_id != record.pricelist_id.currency_id:
                 raise ValidationError(_("Request currency must match the company and pricelist."))
+
+    @api.model
+    def internal_pending_badge_count(self):
+        # No sudo: apply the normal company record rule and admin ACL.
+        if not self.env.user.has_group("motogene_internal_portal.group_internal_portal_admin"):
+            return 0
+        return self.search_count([("state", "=", "pending")])
+
+    @api.model
+    def internal_open_pending_requests(self):
+        if not self.env.user.has_group("motogene_internal_portal.group_internal_portal_admin"):
+            raise AccessError(_("Only Internal Portal administrators can review requests."))
+        self.check_access("read")
+        action = self.env["ir.actions.actions"]._for_xml_id(
+            "motogene_internal_portal.action_internal_purchase_requests")
+        action["context"] = {"search_default_pending": 1}
+        return action
 
     def _lock_for_admin_review(self):
         self.ensure_one()
@@ -216,6 +235,7 @@ class InternalPurchaseRequest(models.Model):
                     raise UserError(_("Incomplete reservation: %s") % line.product_id.display_name)
             purchase.write({
                 "state": "approved", "sale_order_id": order.id,
+                "decision_unread": True, "decision_read_at": False,
                 "reviewed_by_id": reviewer, "reviewed_at": fields.Datetime.now(),
             })
         return True
@@ -259,6 +279,7 @@ class InternalPurchaseRequest(models.Model):
             raise UserError(_("Enter a rejection reason of up to 2000 characters."))
         purchase.write({
             "state": "rejected", "rejection_reason": reason,
+            "decision_unread": True, "decision_read_at": False,
             "reviewed_by_id": reviewer, "reviewed_at": fields.Datetime.now(),
         })
         return True
