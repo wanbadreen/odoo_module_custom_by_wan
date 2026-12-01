@@ -285,7 +285,8 @@
 
                 <a t-if="is_boss" class="ip-card" href="/internal/requests" style="text-decoration:none;color:inherit;">
                     <div class="ip-icon">&#128221;</div>
-                    <h2>My Purchase Requests</h2>
+                    <h2>My Purchase Requests <span t-if="unread_count" style="background:#b42332;color:white;border-radius:16px;padding:3px 9px;font-size:13px;" t-out="unread_count"/></h2>
+                    <p t-if="unread_count" class="ip-muted"><t t-out="unread_count"/> unread request update(s).</p>
                     <div class="ip-muted">View approval status and manage pending requests.</div>
                     <span class="ip-status">View Requests &#8594;</span>
                 </a>
