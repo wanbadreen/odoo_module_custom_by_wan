@@ -101,6 +101,7 @@
                 <p>Original Total: <strong t-out="original_total"/></p>
                 <p>Requested Total: <strong t-out="requested_total"/></p>
                 <p>Your request has been recorded. Sales and delivery orders are not created until administrator approval.</p>
+                <p><a href="/internal/requests">My Purchase Requests</a></p>
                 <a href="/internal/shop">Continue Shopping</a>
             </section>
         </t>
