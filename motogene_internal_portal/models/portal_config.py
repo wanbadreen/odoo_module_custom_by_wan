@@ -44,6 +44,9 @@ class InternalPortalConfig(models.Model):
         readonly=True,
     )
 
+    allow_pickup = fields.Boolean(string="Allow Self Collection", default=True, tracking=True)
+    allow_gdex = fields.Boolean(string="Allow GDEX Normal Delivery", default=True, tracking=True)
+
     currency_id = fields.Many2one(
         "res.currency",
         related="company_id.currency_id",
