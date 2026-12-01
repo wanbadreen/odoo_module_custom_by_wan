@@ -1,6 +1,6 @@
 # MotoGene Internal Portal
 
-Version: 18.0.1.3.1
+Version: 18.0.1.3.3
 
 ## Phase 1A — Foundation
 
@@ -77,3 +77,16 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Validate the accumulated quantity on add/update and revalidate existing cart lines on display.
 - Display only the current user's applicable limit. No numeric inventory exposed.
 - No historical, daily or monthly quotas; no order creation yet. Revalidate again at future order confirmation.
+
+## Version 18.0.1.3.2 — Delivery details
+
+- Configurable Self Collection and GDEX Normal Delivery.
+- Owner-scoped saved Malaysian recipient details, without modifying the purchaser contact.
+
+## Version 18.0.1.3.3 — Checkout review
+
+- Authenticated read-only review at /internal/checkout.
+- Revalidate current cart ownership, price rules, product eligibility, quantities, limits, HQ free stock and saved delivery details.
+- Display current product subtotal, delivery method and recipient details.
+- Review uses saved cart values; quantity and delivery changes must be saved first.
+- No order creation, tax or GDEX charge calculation, stock reservation or payment.

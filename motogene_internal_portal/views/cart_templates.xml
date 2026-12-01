@@ -103,7 +103,9 @@
                     <h2 t-if="all_valid" t-out="total_display"/>
                     <p t-else="" class="ip-cart-error">Resolve unavailable items before checkout.</p>
                     <p class="ip-muted">Taxes and delivery charges are not included. Stock is not reserved by adding to cart.</p>
-                    <p class="ip-muted">Checkout coming soon.</p>
+                    <p class="ip-muted">Save any changes to quantities and delivery details before continuing.</p>
+                    <a t-if="all_valid" href="/internal/checkout" class="ip-cart-button" style="display:block;text-align:center;text-decoration:none;">Review Purchase &#8594;</a>
+                    <button t-else="" type="button" disabled="disabled" style="padding:12px;border:0;border-radius:8px;background:#e1e6e3;color:#65746b;">Review Purchase</button>
                 </section>
             </t>
             <section t-else="" class="ip-cart-total">
