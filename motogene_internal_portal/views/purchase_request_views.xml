@@ -1,0 +1,103 @@
+<odoo>
+    <record id="view_internal_purchase_request_list" model="ir.ui.view">
+        <field name="name">motogene.internal.purchase.request.list</field>
+        <field name="model">motogene.internal.purchase.request</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-warning="state == 'pending'">
+                <field name="name"/>
+                <field name="requested_at"/>
+                <field name="partner_id"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="original_total"/>
+                <field name="requested_total"/>
+                <field name="state" widget="badge"/>
+                <field name="sale_order_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_internal_purchase_request_form" model="ir.ui.view">
+        <field name="name">motogene.internal.purchase.request.form</field>
+        <field name="model">motogene.internal.purchase.request</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group string="Requester">
+                            <field name="user_id"/>
+                            <field name="partner_id"/>
+                            <field name="requested_at"/>
+                            <field name="company_id"/>
+                            <field name="warehouse_id"/>
+                            <field name="pricelist_id"/>
+                        </group>
+                        <group string="Review">
+                            <field name="currency_id"/>
+                            <field name="original_total"/>
+                            <field name="requested_total"/>
+                            <field name="reviewed_by_id"/>
+                            <field name="reviewed_at"/>
+                            <field name="cancelled_at"/>
+                            <field name="sale_order_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason"/>
+                        <field name="rejection_reason" invisible="state != 'rejected'"/>
+                    </group>
+                    <field name="line_ids">
+                        <list create="0" edit="0" delete="0">
+                            <field name="product_id"/>
+                            <field name="product_name"/>
+                            <field name="uom_id"/>
+                            <field name="quantity"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="original_unit_price"/>
+                            <field name="requested_unit_price"/>
+                            <field name="original_subtotal"/>
+                            <field name="requested_subtotal"/>
+                        </list>
+                    </field>
+                    <group string="Delivery">
+                        <field name="delivery_method"/>
+                        <field name="recipient_name" invisible="delivery_method != 'gdex'"/>
+                        <field name="recipient_phone" invisible="delivery_method != 'gdex'"/>
+                        <field name="recipient_street" invisible="delivery_method != 'gdex'"/>
+                        <field name="recipient_street2" invisible="delivery_method != 'gdex'"/>
+                        <field name="recipient_postcode" invisible="delivery_method != 'gdex'"/>
+                        <field name="recipient_city" invisible="delivery_method != 'gdex'"/>
+                        <field name="recipient_state_id" invisible="delivery_method != 'gdex'"/>
+                        <field name="picking_ids" widget="many2many_tags"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_internal_purchase_request_search" model="ir.ui.view">
+        <field name="name">motogene.internal.purchase.request.search</field>
+        <field name="model">motogene.internal.purchase.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <filter name="pending" string="Pending Approval" domain="[('state', '=', 'pending')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_internal_purchase_requests" model="ir.actions.act_window">
+        <field name="name">Purchase Requests</field>
+        <field name="res_model">motogene.internal.purchase.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+    </record>
+    <menuitem id="menu_internal_purchase_requests" name="Purchase Requests"
+              parent="menu_internal_portal_root" action="action_internal_purchase_requests"
+              groups="motogene_internal_portal.group_internal_portal_admin" sequence="15"/>
+</odoo>
