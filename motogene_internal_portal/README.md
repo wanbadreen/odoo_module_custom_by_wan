@@ -90,3 +90,15 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Display current product subtotal, delivery method and recipient details.
 - Review uses saved cart values; quantity and delivery changes must be saved first.
 - No order creation, tax or GDEX charge calculation, stock reservation or payment.
+
+## Version 18.0.1.4.0 — Individual delivery permissions and order automation
+
+- Contact-level pickup (default enabled) and GDEX (default disabled) permissions intersect with global settings.
+- Purchase confirmation is disabled by default. Enable only in staging after inspecting installed loyalty overrides and confirming isolation.
+- Free delivery by default; authorized backend shipping adjustments remain possible.
+- Internal order marker and persistent submission fingerprint; owner-scoped confirmation and success routes.
+- Create and confirm a standard SO and reserve outgoing DOs; rollback on missing delivery, incomplete reservation, rewards or total mismatch.
+- Create a separate delivery-address child contact for each successful GDEX purchase; do not overwrite purchaser details.
+- No invoice, payment, AWB or DO validation automation.
+- Promotion program eligibility and loyalty program evaluation hooks exclude internal orders. Installed third-party overrides require runtime verification, including loyalty balances and coupon creation.
+- Taxes use standard Odoo order computation; confirmation fails closed if final total differs from reviewed subtotal. Taxed products require a tax-aware review before use.
