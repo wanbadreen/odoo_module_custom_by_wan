@@ -29,6 +29,7 @@
                         <field name="active" invisible="1"/>
                         <field name="portal_enabled"
                                widget="boolean_toggle"/>
+                        <field name="purchase_confirmation_enabled"/>
                     </group>
 
                     <group string="Company and Warehouse">

@@ -13,6 +13,10 @@
                         <field name="internal_portal_access_level"/>
                         <field name="property_product_pricelist"/>
                     </group>
+                    <group string="Delivery Permissions">
+                        <field name="internal_portal_allow_pickup"/>
+                        <field name="internal_portal_allow_gdex"/>
+                    </group>
                 </page>
             </xpath>
         </field>

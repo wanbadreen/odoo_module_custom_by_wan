@@ -44,6 +44,11 @@ class InternalPortalConfig(models.Model):
         readonly=True,
     )
 
+    purchase_confirmation_enabled = fields.Boolean(
+        string="Enable Purchase Confirmation", default=False, tracking=True,
+        help="Enable only after order automation and promotion/loyalty isolation pass staging tests.",
+    )
+
     allow_pickup = fields.Boolean(string="Allow Self Collection", default=True, tracking=True)
     allow_gdex = fields.Boolean(string="Allow GDEX Normal Delivery", default=True, tracking=True)
 

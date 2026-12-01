@@ -1,12 +1,20 @@
 import base64
 import binascii
 import math
+import hashlib
+import json
+import logging
+
+from odoo.exceptions import UserError
+from psycopg2 import errors as pg_errors
 
 from odoo import http
 from odoo.http import request
 from odoo.tools.float_utils import float_compare
 
 from .internal_portal import MotoGeneInternalPortal
+
+_logger = logging.getLogger(__name__)
 
 
 def _product_image_uri(value):
@@ -169,6 +177,9 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "recipient": "Complete all required recipient details with a valid Malaysian postcode, state and phone number.",
             "empty": "Your cart is empty.",
             "review": "Resolve unavailable items before reviewing your purchase.",
+            "changed": "Your purchase details changed. Review them again before confirming.",
+            "failed": "Purchase could not be confirmed. Your cart has been retained. Contact Operations.",
+            "disabled": "Purchase confirmation is not currently enabled.",
         }
 
     def _cart_summary(self, context, cart):
@@ -203,6 +214,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "all_valid": all_valid,
             "total_quantity": total_quantity,
             "total_display": self._cart_money(currency, total),
+            "total_amount": currency.round(total),
         }
 
     @http.route("/internal/cart", type="http", auth="user",
@@ -270,14 +282,22 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         return redirect()
 
 
-    def _delivery_values(self, context, cart):
+    def _allowed_delivery_methods(self, context):
         config = context["config"]
+        partner = context["partner"]
+        return {
+            "pickup": bool(config.allow_pickup and partner.internal_portal_allow_pickup),
+            "gdex": bool(config.allow_gdex and partner.internal_portal_allow_gdex),
+        }
+
+    def _delivery_values(self, context, cart):
+        allowed = self._allowed_delivery_methods(context)
         country = request.env.ref("base.my").sudo()
         states = request.env["res.country.state"].sudo().search(
             [("country_id", "=", country.id)], order="name")
         return {
-            "allow_pickup": config.allow_pickup,
-            "allow_gdex": config.allow_gdex,
+            "allow_pickup": allowed["pickup"],
+            "allow_gdex": allowed["gdex"],
             "method": cart.delivery_method if cart else "pickup",
             "name": cart.recipient_name or "" if cart else "",
             "phone": cart.recipient_phone or "" if cart else "",
@@ -305,8 +325,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         if not cart or not cart.line_ids:
             return fail("empty")
 
-        config = context["config"]
-        allowed = {"pickup": config.allow_pickup, "gdex": config.allow_gdex}
+        allowed = self._allowed_delivery_methods(context)
         if method not in allowed or not allowed[method]:
             return fail("delivery")
 
@@ -351,10 +370,10 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         return request.redirect("/internal/cart?delivery_saved=1", code=303)
 
     def _checkout_delivery_problem(self, context, cart):
-        config = context["config"]
+        allowed = self._allowed_delivery_methods(context)
         if cart.delivery_method == "pickup":
-            return "" if config.allow_pickup else "delivery"
-        if cart.delivery_method != "gdex" or not config.allow_gdex:
+            return "" if allowed["pickup"] else "delivery"
+        if cart.delivery_method != "gdex" or not allowed["gdex"]:
             return "delivery"
         required = {
             "recipient_name": 120,
@@ -400,6 +419,167 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "customer_name": context["partner"].name,
             "pricelist_name": context["pricelist"].name,
             "delivery": self._delivery_values(context, cart),
+            "confirmation_enabled": context["config"].purchase_confirmation_enabled,
+            "review_token": self._review_token(context, cart, summary),
+            "csrf_token": request.csrf_token(),
             "delivery_display": self._cart_money(context["pricelist"].currency_id, 0.0)
-                                if cart.delivery_method == "pickup" else "Not calculated",
+                                if cart.delivery_method == "pickup" else "Free Delivery",
+        })
+
+
+    def _review_token(self, context, cart, summary):
+        # Tie confirmation to saved details, price and cart revision, not browser amounts.
+        payload = {
+            "owner": request.env.uid,
+            "cart": cart.id,
+            "revision": str(cart.write_date),
+            "lines": [(line["product_id"], line["quantity"], line["price_display"],
+                       line["subtotal_display"]) for line in summary["lines"]],
+            "line_revisions": [(line.id, str(line.write_date)) for line in cart.line_ids],
+            "pricelist": context["pricelist"].id,
+            "delivery": {key: cart[key] or "" for key in (
+                "delivery_method", "recipient_name", "recipient_phone", "recipient_street",
+                "recipient_street2", "recipient_postcode", "recipient_city")},
+            "state": cart.recipient_state_id.id,
+        }
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+    @http.route("/internal/checkout/confirm", type="http", auth="user",
+                methods=["POST"], csrf=True, website=True, sitemap=False)
+    def internal_checkout_confirm(self, review_token="", reviewed="", **kwargs):
+        def fail(problem):
+            return request.redirect("/internal/cart?error=" + problem, code=303)
+
+        request.env.cr.execute("SELECT id FROM res_users WHERE id = %s FOR UPDATE", (request.env.uid,))
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        if not context["config"].purchase_confirmation_enabled:
+            return fail("disabled")
+        if reviewed != "yes" or len(review_token) != 64 or any(c not in "0123456789abcdef" for c in review_token):
+            return fail("changed")
+        company = context["config"].company_id
+        partner = context["partner"]
+        Order = request.env["sale.order"].sudo().with_company(company).with_context(
+            allowed_company_ids=[company.id])
+        owner_domain = [
+            ("is_internal_portal_order", "=", True),
+            ("internal_portal_user_id", "=", request.env.uid),
+            ("partner_id", "=", partner.id),
+            ("company_id", "=", company.id),
+        ]
+        previous = Order.search(owner_domain + [
+            ("internal_portal_submission", "=", review_token)], limit=1)
+        if previous:
+            return request.redirect("/internal/purchase/success?reference=" + review_token, code=303)
+        cart = self._cart_record(context)
+        if not cart or not cart.line_ids:
+            return fail("empty")
+        summary = self._cart_summary(context, cart)
+        if not summary["all_valid"]:
+            return fail("review")
+        problem = self._checkout_delivery_problem(context, cart)
+        if problem:
+            return fail(problem)
+        if review_token != self._review_token(context, cart, summary):
+            return fail("changed")
+
+        try:
+            with request.env.cr.savepoint():
+                shipping = partner
+                if cart.delivery_method == "gdex":
+                    shipping = request.env["res.partner"].sudo().with_company(company).create({
+                        "name": cart.recipient_name,
+                        "type": "delivery",
+                        "parent_id": partner.id,
+                        "company_id": company.id,
+                        "phone": cart.recipient_phone,
+                        "street": cart.recipient_street,
+                        "street2": cart.recipient_street2,
+                        "zip": cart.recipient_postcode,
+                        "city": cart.recipient_city,
+                        "state_id": cart.recipient_state_id.id,
+                        "country_id": request.env.ref("base.my").id,
+                    })
+                delivery_type = "Normal" if cart.delivery_method == "gdex" else "Pickup"
+                lines = []
+                for item in cart.line_ids:
+                    product = self._cart_product(context, item.product_id.id)
+                    price, problem = self._cart_quote(context, product, item.quantity)
+                    if problem:
+                        raise UserError("Cart changed.")
+                    lines.append((0, 0, {
+                        "product_id": product.id,
+                        "product_uom_qty": item.quantity,
+                        "product_uom": product.uom_id.id,
+                        "price_unit": price,
+                        "discount": 0.0,
+                    }))
+                order = Order.create({
+                    "partner_id": partner.id,
+                    "partner_invoice_id": partner.address_get(["invoice"])["invoice"],
+                    "partner_shipping_id": shipping.id,
+                    "company_id": company.id,
+                    "warehouse_id": context["config"].warehouse_id.id,
+                    "pricelist_id": context["pricelist"].id,
+                    "x_studio_order_type": delivery_type,
+                    "is_internal_portal_order": True,
+                    "internal_portal_user_id": request.env.uid,
+                    "internal_portal_submission": review_token,
+                    "origin": "Internal Portal",
+                    "order_line": lines,
+                })
+                order._internal_assert_no_rewards()
+                if not company.currency_id.is_zero(order.amount_total - summary["total_amount"]):
+                    raise UserError("Order total differs from reviewed product subtotal.")
+                order.action_confirm()
+                order._internal_assert_no_rewards()
+                if not company.currency_id.is_zero(order.amount_total - summary["total_amount"]):
+                    raise UserError("Confirmed order total differs from review.")
+                if order.state != "sale":
+                    raise UserError("Sales order was not confirmed.")
+                deliveries = order.picking_ids.filtered(
+                    lambda picking: picking.picking_type_code == "outgoing"
+                    and picking.state != "cancel")
+                if not deliveries:
+                    raise UserError("No outgoing delivery was generated.")
+                deliveries.write({"x_studio_order_type": delivery_type, "partner_id": shipping.id})
+                # Fail closed when stock cannot actually be reserved.
+                deliveries.action_assign()
+                if any(picking.state != "assigned" for picking in deliveries):
+                    raise UserError("Delivery could not be fully reserved.")
+                cart.line_ids.unlink()
+                cart.write({
+                    "delivery_method": "pickup", "recipient_name": False,
+                    "recipient_phone": False, "recipient_street": False,
+                    "recipient_street2": False, "recipient_postcode": False,
+                    "recipient_city": False, "recipient_state_id": False,
+                })
+        except (pg_errors.SerializationFailure, pg_errors.DeadlockDetected):
+            raise
+        except Exception:
+            _logger.exception("Internal purchase confirmation failed for user %s", request.env.uid)
+            return fail("failed")
+        return request.redirect("/internal/purchase/success?reference=" + review_token, code=303)
+
+    @http.route("/internal/purchase/success", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_purchase_success(self, reference="", **kwargs):
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        order = request.env["sale.order"].sudo().search([
+            ("is_internal_portal_order", "=", True),
+            ("internal_portal_user_id", "=", request.env.uid),
+            ("partner_id", "=", context["partner"].id),
+            ("company_id", "=", context["config"].company_id.id),
+            ("internal_portal_submission", "=", reference),
+        ], limit=1) if reference else False
+        if not order:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        return self._render_page("motogene_internal_portal.portal_purchase_success", {
+            "order_name": order.name,
+            "order_total": self._cart_money(order.currency_id, order.amount_total),
+            "delivery_names": ", ".join(order.picking_ids.filtered(
+                lambda p: p.picking_type_code == "outgoing" and p.state != "cancel").mapped("name")),
         })
