@@ -1,0 +1,71 @@
+<odoo>
+    <template id="portal_request_history" name="My Purchase Requests">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <a href="/internal">&#8592; Dashboard</a>
+            <h1>My Purchase Requests</h1>
+            <p class="ip-muted">View your submitted requests and their approval status.</p>
+            <nav style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+                <a t-foreach="filters" t-as="item" t-att-href="'/internal/requests?state=' + item[0]"
+                   t-att-style="'padding:9px;border-radius:7px;text-decoration:none;' + ('background:#183d35;color:white;' if state == item[0] else 'background:white;color:#285642;')"
+                   t-out="item[1]"/>
+            </nav>
+            <section t-if="not purchases" class="ip-card">No purchase requests found.</section>
+            <a t-foreach="purchases" t-as="item" t-att-href="'/internal/requests/detail?reference=' + item['reference']"
+               class="ip-card" style="display:block;margin:12px 0;text-decoration:none;color:inherit;min-height:0;overflow-wrap:anywhere;">
+                <strong t-out="item['name']"/>
+                <div class="ip-muted" t-out="item['requested_at']"/>
+                <p><span class="ip-role" t-out="item['state_label']"/></p>
+                <div>Original: <t t-out="item['original_total']"/></div>
+                <div>Requested: <strong t-out="item['requested_total']"/></div>
+                <div t-if="item['order_name']">Sales Order: <t t-out="item['order_name']"/></div>
+                <p style="color:#285642;">View Details &#8594;</p>
+            </a>
+            <nav t-if="pages > 1" style="display:flex;justify-content:space-between;gap:12px;">
+                <a t-if="page > 1" t-att-href="'/internal/requests?state=%s&amp;page=%s' % (state, page - 1)">Previous</a>
+                <span>Page <t t-out="page"/> of <t t-out="pages"/></span>
+                <a t-if="page &lt; pages" t-att-href="'/internal/requests?state=%s&amp;page=%s' % (state, page + 1)">Next</a>
+            </nav>
+        </t>
+    </template>
+    <template id="portal_request_detail" name="Purchase Request Details">
+        <t t-call="motogene_internal_portal.internal_portal_layout">
+            <a href="/internal/requests">&#8592; My Purchase Requests</a>
+            <h1>Purchase Request Details</h1>
+            <section class="ip-card" style="overflow-wrap:anywhere;">
+                <strong t-out="purchase['name']"/>
+                <p><span class="ip-role" t-out="purchase['state_label']"/></p>
+                <div class="ip-muted">Submitted: <t t-out="purchase['requested_at']"/></div>
+                <p t-if="error" role="alert" style="color:#9b3030;" t-out="error"/>
+                <h2>Products</h2>
+                <article t-foreach="purchase['lines']" t-as="line" style="padding:12px 0;border-bottom:1px solid #dce4df;">
+                    <strong t-out="line['name']"/>
+                    <div>Quantity: <t t-out="line['quantity']"/></div>
+                    <div>Original unit price: <t t-out="line['original_price']"/></div>
+                    <div>Requested unit price: <t t-out="line['requested_price']"/></div>
+                    <div>Requested subtotal: <strong t-out="line['subtotal']"/></div>
+                </article>
+                <p>Original Total: <strong t-out="purchase['original_total']"/></p>
+                <p>Requested Total: <strong t-out="purchase['requested_total']"/></p>
+                <h2>Reason</h2>
+                <p style="white-space:pre-wrap;" t-out="purchase['reason']"/>
+                <h2>Delivery</h2>
+                <div t-out="purchase['delivery_method']"/>
+                <div t-foreach="purchase['recipient']" t-as="value" t-out="value"/>
+                <p t-if="purchase['reviewed_at']">Reviewed: <t t-out="purchase['reviewed_at']"/></p>
+                <t t-if="purchase['state'] == 'rejected'">
+                    <h2>Rejection Reason</h2>
+                    <p style="white-space:pre-wrap;" t-out="purchase['rejection_reason']"/>
+                </t>
+                <p t-if="purchase['cancelled_at']">Cancelled: <t t-out="purchase['cancelled_at']"/></p>
+                <p t-if="purchase['order_name']">Sales Order: <strong t-out="purchase['order_name']"/></p>
+                <p t-if="purchase['delivery_names']">Delivery Order: <strong t-out="purchase['delivery_names']"/></p>
+                <form t-if="purchase['can_cancel']" method="post" action="/internal/requests/cancel" style="border-top:1px solid #dce4df;padding-top:16px;">
+                    <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                    <input type="hidden" name="reference" t-att-value="purchase['reference']"/>
+                    <label><input type="checkbox" name="confirmed" value="yes" required="required"/> I confirm that I want to cancel this pending request.</label>
+                    <p><button type="submit" style="background:#9b3030;color:white;border:0;border-radius:7px;padding:12px;cursor:pointer;">Cancel Request</button></p>
+                </form>
+            </section>
+        </t>
+    </template>
+</odoo>
