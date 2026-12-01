@@ -165,6 +165,9 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "stock": "Insufficient available stock for the requested quantity.",
             "limit": "The requested quantity exceeds the purchase limit for this product.",
             "operation": "Invalid cart operation.",
+            "delivery": "Select an available delivery method.",
+            "recipient": "Complete all required recipient details with a valid Malaysian postcode, state and phone number.",
+            "empty": "Your cart is empty.",
         }
 
     @http.route("/internal/cart", type="http", auth="user",
@@ -205,6 +208,8 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "pricelist_name": context["pricelist"].name,
             "csrf_token": request.csrf_token(),
             "error": messages.get(error, ""),
+            "delivery": self._delivery_values(context, cart),
+            "delivery_saved": kwargs.get("delivery_saved") == "1",
         })
 
     @http.route("/internal/cart/change", type="http", auth="user",
@@ -252,3 +257,83 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 "cart_id": cart.id, "product_id": product.id, "quantity": new_qty,
             })
         return redirect()
+
+
+    def _delivery_values(self, context, cart):
+        config = context["config"]
+        country = request.env.ref("base.my").sudo()
+        states = request.env["res.country.state"].sudo().search(
+            [("country_id", "=", country.id)], order="name")
+        return {
+            "allow_pickup": config.allow_pickup,
+            "allow_gdex": config.allow_gdex,
+            "method": cart.delivery_method if cart else "pickup",
+            "name": cart.recipient_name or "" if cart else "",
+            "phone": cart.recipient_phone or "" if cart else "",
+            "street": cart.recipient_street or "" if cart else "",
+            "street2": cart.recipient_street2 or "" if cart else "",
+            "postcode": cart.recipient_postcode or "" if cart else "",
+            "city": cart.recipient_city or "" if cart else "",
+            "state_id": cart.recipient_state_id.id if cart else False,
+            "states": [{"id": state.id, "name": state.name} for state in states],
+        }
+
+    @http.route("/internal/cart/delivery", type="http", auth="user",
+                methods=["POST"], csrf=True, website=True, sitemap=False)
+    def internal_cart_delivery(self, method="", **kwargs):
+        context = self._get_portal_context()
+        if not context:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+
+        def fail(problem):
+            return request.redirect("/internal/cart?error=" + problem, code=303)
+
+        request.env.cr.execute("SELECT id FROM res_users WHERE id = %s FOR UPDATE", (request.env.uid,))
+        cart = self._cart_record(context)
+        if not cart or not cart.line_ids:
+            return fail("empty")
+
+        config = context["config"]
+        allowed = {"pickup": config.allow_pickup, "gdex": config.allow_gdex}
+        if method not in allowed or not allowed[method]:
+            return fail("delivery")
+
+        values = {"delivery_method": method}
+        fields_limits = {
+            "recipient_name": 120, "recipient_phone": 30,
+            "recipient_street": 200, "recipient_street2": 200,
+            "recipient_postcode": 5, "recipient_city": 100,
+        }
+        for field, maximum in fields_limits.items():
+            value = str(kwargs.get(field) or "").strip() if method == "gdex" else ""
+            if len(value) > maximum:
+                return fail("recipient")
+            values[field] = value
+        values["recipient_state_id"] = False
+
+        if method == "gdex":
+            if any(not values[field] for field in fields_limits if field != "recipient_street2"):
+                return fail("recipient")
+            postcode = values["recipient_postcode"]
+            phone = values["recipient_phone"]
+            digits = "".join(c for c in phone if c in "0123456789")
+            if len(postcode) != 5 or any(c not in "0123456789" for c in postcode):
+                return fail("recipient")
+            if not 7 <= len(digits) <= 15 or any(c not in "0123456789+ -()" for c in phone):
+                return fail("recipient")
+            try:
+                state_id = int(kwargs.get("recipient_state_id", ""))
+                if not 1 <= state_id <= 2147483647:
+                    return fail("recipient")
+            except (ValueError, TypeError, OverflowError):
+                return fail("recipient")
+            state = request.env["res.country.state"].sudo().search([
+                ("id", "=", state_id),
+                ("country_id", "=", request.env.ref("base.my").id),
+            ], limit=1)
+            if not state:
+                return fail("recipient")
+            values["recipient_state_id"] = state.id
+
+        cart.write(values)
+        return request.redirect("/internal/cart?delivery_saved=1", code=303)
