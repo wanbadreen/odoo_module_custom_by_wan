@@ -9,7 +9,7 @@ import re
 from odoo.exceptions import UserError
 from psycopg2 import errors as pg_errors
 
-from odoo import http
+from odoo import fields, http
 from odoo.http import request
 from odoo.tools.float_utils import float_compare
 
@@ -644,6 +644,124 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "requested_total": self._cart_money(purchase.currency_id, purchase.requested_total),
             "request_state": dict(purchase._fields["state"].selection).get(purchase.state, purchase.state),
         })
+
+    def _request_history_values(self, purchase, detail=False):
+        currency = purchase.currency_id
+        states = dict(purchase._fields["state"].selection)
+        values = {
+            "reference": purchase.submission_reference,
+            "name": purchase.name,
+            "state": purchase.state,
+            "state_label": states.get(purchase.state, purchase.state),
+            "requested_at": fields.Datetime.context_timestamp(
+                request.env.user, purchase.requested_at).strftime("%d %b %Y, %H:%M") if purchase.requested_at else "",
+            "original_total": self._cart_money(currency, purchase.original_total),
+            "requested_total": self._cart_money(currency, purchase.requested_total),
+            "order_name": purchase.sale_order_id.name or "",
+            "can_cancel": purchase.state == "pending" and not purchase.sale_order_id,
+        }
+        if detail:
+            values.update({
+                "reason": purchase.reason or "",
+                "rejection_reason": purchase.rejection_reason or "",
+                "reviewed_at": fields.Datetime.context_timestamp(
+                    request.env.user, purchase.reviewed_at).strftime("%d %b %Y, %H:%M") if purchase.reviewed_at else "",
+                "cancelled_at": fields.Datetime.context_timestamp(
+                    request.env.user, purchase.cancelled_at).strftime("%d %b %Y, %H:%M") if purchase.cancelled_at else "",
+                "delivery_method": "GDEX Normal Delivery" if purchase.delivery_method == "gdex" else "Self Collection",
+                "recipient": [value for value in (
+                    purchase.recipient_name, purchase.recipient_phone, purchase.recipient_street,
+                    purchase.recipient_street2, purchase.recipient_postcode, purchase.recipient_city,
+                    purchase.recipient_state_id.name, "Malaysia",
+                ) if value] if purchase.delivery_method == "gdex" else [],
+                "delivery_names": ", ".join(purchase.picking_ids.filtered(
+                    lambda p: p.picking_type_code == "outgoing" and p.state != "cancel").mapped("name")),
+                "lines": [{
+                    "name": line.product_name,
+                    "quantity": line.quantity,
+                    "original_price": self._cart_money(currency, line.original_unit_price),
+                    "requested_price": self._cart_money(currency, line.requested_unit_price),
+                    "subtotal": self._cart_money(currency, line.requested_subtotal),
+                } for line in purchase.line_ids],
+            })
+        return values
+
+    def _owned_purchase_request(self, context, reference):
+        Purchase = request.env["motogene.internal.purchase.request"].sudo()
+        if not re.fullmatch(r"[0-9a-f]{64}", reference or ""):
+            return Purchase.browse()
+        return Purchase.search(self._purchase_request_owner_domain(context) + [
+            ("submission_reference", "=", reference),
+        ], limit=1)
+
+    @http.route("/internal/requests", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_request_history(self, state="all", page="1", **kwargs):
+        context = self._get_portal_context()
+        if not context or context["role"] != "boss":
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        states = ("all", "pending", "approved", "rejected", "cancelled")
+        state = state if state in states else "all"
+        try:
+            page = max(1, min(int(page), 1000000))
+        except (ValueError, TypeError, OverflowError):
+            page = 1
+        domain = self._purchase_request_owner_domain(context)
+        if state != "all":
+            domain.append(("state", "=", state))
+        Purchase = request.env["motogene.internal.purchase.request"].sudo()
+        size = 20
+        total = Purchase.search_count(domain)
+        pages = max(1, (total + size - 1) // size)
+        page = min(page, pages)
+        purchases = Purchase.search(domain, order="id desc", limit=size, offset=(page - 1) * size)
+        return self._render_page("motogene_internal_portal.portal_request_history", {
+            "purchases": [self._request_history_values(p) for p in purchases],
+            "state": state, "page": page, "pages": pages,
+            "filters": [("all", "All"), ("pending", "Pending"), ("approved", "Approved"),
+                        ("rejected", "Rejected"), ("cancelled", "Cancelled")],
+        })
+
+    @http.route("/internal/requests/detail", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_request_detail(self, reference="", error="", **kwargs):
+        context = self._get_portal_context()
+        if not context or context["role"] != "boss":
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        purchase = self._owned_purchase_request(context, reference)
+        if not purchase:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        return self._render_page("motogene_internal_portal.portal_request_detail", {
+            "purchase": self._request_history_values(purchase, detail=True),
+            "csrf_token": request.csrf_token(),
+            "error": "Only pending requests can be cancelled." if error == "state" else "",
+        })
+
+    @http.route("/internal/requests/cancel", type="http", auth="user",
+                methods=["POST"], csrf=True, website=True, sitemap=False)
+    def internal_request_cancel(self, reference="", confirmed="", **kwargs):
+        context = self._get_portal_context()
+        if not context or context["role"] != "boss":
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        purchase = self._owned_purchase_request(context, reference)
+        if not purchase:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        # Same row lock as admin approve/reject: only one transition may win.
+        request.env.cr.execute(
+            "SELECT id FROM motogene_internal_purchase_request WHERE id = %s FOR UPDATE", (purchase.id,))
+        purchase.invalidate_recordset()
+        context = self._get_portal_context()
+        if not context or context["role"] != "boss" or not self._owned_purchase_request(context, reference):
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        url = "/internal/requests/detail?reference=" + reference
+        if purchase.state == "cancelled":
+            return request.redirect(url, code=303)
+        if confirmed != "yes" or purchase.state != "pending" or purchase.sale_order_id:
+            return request.redirect(url + "&error=state", code=303)
+        purchase.with_context(mail_create_nosubscribe=True).write({
+            "state": "cancelled", "cancelled_at": fields.Datetime.now(),
+        })
+        return request.redirect(url, code=303)
 
     @http.route("/internal/checkout/confirm", type="http", auth="user",
                 methods=["POST"], csrf=True, website=True, sitemap=False)
