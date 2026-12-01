@@ -23,6 +23,15 @@
                 .ip-qty-stepper input::-webkit-inner-spin-button,.ip-qty-stepper input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0;}
                 .ip-qty-stepper :focus-visible {outline:2px solid #287451;outline-offset:-2px;}
                 @media (max-width:480px) {.ip-qty-stepper button {flex-basis:34px;min-height:44px;}}
+                .ip-delivery {background:white;border:1px solid #dce4df;border-radius:12px;padding:20px;margin-top:20px;}
+                .ip-delivery-choice {display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #dce4df;border-radius:8px;margin-bottom:8px;}
+                .ip-recipient {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0;}
+                .ip-recipient label {display:flex;flex-direction:column;gap:6px;font-size:13px;}
+                .ip-recipient input,.ip-recipient select {width:100%;min-width:0;border:1px solid #ccd9d1;border-radius:7px;padding:10px;font-size:16px;background:white;}
+                .ip-recipient .ip-full {grid-column:1 / -1;}
+                .ip-delivery-form:has(#ip-gdex:checked) .ip-recipient {display:grid;}
+                .ip-delivery-form:not(:has(#ip-gdex:checked)) .ip-recipient {display:none;}
+                @media (max-width:480px) {.ip-recipient {grid-template-columns:1fr;}}
             </style>
             <a class="ip-cart-link" href="/internal/shop">&#8592; Continue Shopping</a>
             <h1>My Shopping Cart</h1>
@@ -56,6 +65,39 @@
                         </form>
                     </article>
                 </t>
+                <section class="ip-delivery">
+                    <h2>Delivery Method</h2>
+                    <p t-if="delivery_saved" role="status" style="color:#287451;">Delivery details saved.</p>
+                    <p t-if="not delivery['allow_pickup'] and not delivery['allow_gdex']" class="ip-cart-error">No delivery methods are currently available.</p>
+                    <form t-else="" method="post" action="/internal/cart/delivery" class="ip-delivery-form">
+                        <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+                        <label t-if="delivery['allow_pickup']" class="ip-delivery-choice">
+                            <input type="radio" name="method" value="pickup" required="required" t-att-checked="delivery['method'] == 'pickup'"/>
+                            Self Collection
+                        </label>
+                        <label t-if="delivery['allow_gdex']" class="ip-delivery-choice">
+                            <input id="ip-gdex" type="radio" name="method" value="gdex" required="required" t-att-checked="delivery['method'] == 'gdex'"/>
+                            GDEX Normal Delivery
+                        </label>
+                        <div t-if="delivery['allow_gdex']" class="ip-recipient">
+                            <label>Recipient Name *<input name="recipient_name" maxlength="120" t-att-value="delivery['name']"/></label>
+                            <label>Phone Number *<input name="recipient_phone" type="tel" maxlength="30" t-att-value="delivery['phone']"/></label>
+                            <label class="ip-full">Address Line 1 *<input name="recipient_street" maxlength="200" t-att-value="delivery['street']"/></label>
+                            <label class="ip-full">Address Line 2<input name="recipient_street2" maxlength="200" t-att-value="delivery['street2']"/></label>
+                            <label>Postcode *<input name="recipient_postcode" inputmode="numeric" maxlength="5" t-att-value="delivery['postcode']"/></label>
+                            <label>City *<input name="recipient_city" maxlength="100" t-att-value="delivery['city']"/></label>
+                            <label>State *
+                                <select name="recipient_state_id">
+                                    <option value="">Select state</option>
+                                    <option t-foreach="delivery['states']" t-as="state" t-att-value="state['id']" t-att-selected="state['id'] == delivery['state_id']" t-out="state['name']"/>
+                                </select>
+                            </label>
+                            <label>Country<input value="Malaysia" readonly="readonly"/></label>
+                        </div>
+                        <p class="ip-muted">GDEX requires all marked recipient fields. Delivery charges are not calculated yet.</p>
+                        <button class="ip-cart-button" type="submit">Save Delivery Details</button>
+                    </form>
+                </section>
                 <section class="ip-cart-total">
                     <strong>Product Subtotal</strong>
                     <h2 t-if="all_valid" t-out="total_display"/>
