@@ -150,3 +150,10 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 
 - Remove unavailable user service dependency; use existing server-side group and company checks instead.
 - Start optional badge synchronously without awaiting RPC, and guard observer setup. No database reset or changes to purchase workflow.
+
+## Version 18.0.1.5.7 — Automatic email notifications (Step 07G)
+
+- Opt-in company configuration, explicit approval and purchase recipient contacts, independent Boss approval/rejection toggles.
+- Queue individual Odoo mail records on successful submission, approval, rejection or standard purchase; custom approval also queues purchase information.
+- Private helper, per-recipient savepoints and unique event/recipient audit prevent duplicate queue entries. No synchronous SMTP call. Audit model has no direct ACL; inspect via authorized staging shell.
+- No retroactive emails. Recipients must be configured manually; no inferred contacts or addresses. Test queue in neutralized staging, not actual delivery.

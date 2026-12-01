@@ -613,6 +613,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 if not currency.is_zero(purchase.original_total - summary["total_amount"]) or not currency.is_zero(
                         purchase.requested_total - summary["requested_total_amount"]):
                     raise UserError("Request total differs from reviewed subtotal.")
+                config._queue_internal_notification("request_submitted", purchase=purchase)
                 cart.line_ids.unlink()
                 cart.write({
                     "delivery_method": "pickup", "recipient_name": False,
@@ -889,6 +890,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 deliveries.action_assign()
                 if any(picking.state != "assigned" for picking in deliveries):
                     raise UserError("Delivery could not be fully reserved.")
+                context["config"]._queue_internal_notification("purchase_confirmed", order=order)
                 cart.line_ids.unlink()
                 cart.write({
                     "delivery_method": "pickup", "recipient_name": False,

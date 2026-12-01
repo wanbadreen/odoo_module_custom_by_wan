@@ -45,6 +45,17 @@
                         <field name="allow_gdex"/>
                     </group>
 
+                    <group string="Email Notifications">
+                        <field name="email_notifications_enabled" widget="boolean_toggle"/>
+                        <field name="approval_email_partner_ids" widget="many2many_tags"
+                               domain="[('email', '!=', False), '|', ('company_id', '=', False), ('company_id', '=', company_id)]"
+                               options="{'no_create': True}" invisible="not email_notifications_enabled"/>
+                        <field name="purchase_email_partner_ids" widget="many2many_tags"
+                               domain="[('email', '!=', False), '|', ('company_id', '=', False), ('company_id', '=', company_id)]"
+                               options="{'no_create': True}" invisible="not email_notifications_enabled"/>
+                        <field name="notify_boss_approved" invisible="not email_notifications_enabled"/>
+                        <field name="notify_boss_rejected" invisible="not email_notifications_enabled"/>
+                    </group>
                     <group string="Pricing">
                         <field name="allowed_pricelist_ids"
                                widget="many2many_tags"
