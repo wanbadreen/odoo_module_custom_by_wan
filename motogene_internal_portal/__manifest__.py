@@ -1,7 +1,7 @@
 {
     "name": "MotoGene Internal Portal",
     "summary": "Internal purchase and management portal",
-    "version": "18.0.1.5.4",
+    "version": "18.0.1.5.5",
     "category": "Sales/Sales",
     "author": "Morimoto Formulas",
     "license": "LGPL-3",
@@ -34,6 +34,12 @@
         "views/request_history_templates.xml",
         "views/sale_order_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "motogene_internal_portal/static/src/js/internal_pending_badge.js",
+            "motogene_internal_portal/static/src/scss/internal_pending_badge.scss",
+        ],
+    },
     "installable": True,
     "application": True,
     "auto_install": False,
