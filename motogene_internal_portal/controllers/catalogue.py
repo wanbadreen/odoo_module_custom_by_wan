@@ -182,7 +182,8 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "failed": "Purchase could not be confirmed. Your cart has been retained. Contact Operations.",
             "disabled": "Purchase confirmation is not currently enabled.",
             "custom_price": "Enter a valid nonnegative unit price with the currency decimal precision.",
-            "custom_pending": "Remove custom prices to complete a standard purchase. The approval workflow is not enabled yet.",
+            "custom_pending": "Custom pricing requires a purchase approval request. Remove custom prices to place a standard purchase.",
+            "reason": "Enter a reason for the price request (up to 2000 characters).",
         }
 
     def _cart_summary(self, context, cart):
@@ -210,6 +211,8 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             if not problem and requested_subtotal is not None:
                 requested_total += requested_subtotal
             lines.append({
+                "original_unit_price": price,
+                "requested_unit_price": requested_price,
                 "custom_price_enabled": bool(line.custom_price_enabled),
                 "custom_input": ("%.*f" % (currency.decimal_places, line.custom_unit_price)
                                  if is_boss and line.custom_price_enabled else
@@ -238,6 +241,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             "is_boss": is_boss,
             "has_custom_price": has_custom_price,
             "requested_total_display": self._cart_money(currency, requested_total) if is_boss else "",
+            "requested_total_amount": currency.round(requested_total),
             "currency_step": "%.*f" % (currency.decimal_places, currency.rounding),
         }
 
@@ -509,12 +513,137 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                        line["subtotal_display"]) for line in summary["lines"]],
             "line_revisions": [(line.id, str(line.write_date)) for line in cart.line_ids],
             "pricelist": context["pricelist"].id,
+            "warehouse": context["config"].warehouse_id.id,
+            "company": context["config"].company_id.id,
+            "currency": context["pricelist"].currency_id.id,
+            "role": context["role"],
+            "price_snapshot": [(line["product_id"], line["original_unit_price"],
+                                line["requested_unit_price"], line["custom_price_enabled"])
+                               for line in summary["lines"]],
             "delivery": {key: cart[key] or "" for key in (
                 "delivery_method", "recipient_name", "recipient_phone", "recipient_street",
                 "recipient_street2", "recipient_postcode", "recipient_city")},
             "state": cart.recipient_state_id.id,
         }
         return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+    def _purchase_request_owner_domain(self, context):
+        return [
+            ("user_id", "=", request.env.uid),
+            ("partner_id", "=", context["partner"].id),
+            ("company_id", "=", context["config"].company_id.id),
+        ]
+
+    @http.route("/internal/checkout/request", type="http", auth="user",
+                methods=["POST"], csrf=True, website=True, sitemap=False)
+    def internal_checkout_request(self, review_token="", reviewed="", reason="", **kwargs):
+        def fail(problem):
+            return request.redirect("/internal/cart?error=" + problem, code=303)
+
+        request.env.cr.execute("SELECT id FROM res_users WHERE id = %s FOR UPDATE", (request.env.uid,))
+        context = self._get_portal_context()
+        if not context or context["role"] != "boss":
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        config = context["config"]
+        if not config.purchase_confirmation_enabled:
+            return fail("disabled")
+        if reviewed != "yes" or not re.fullmatch(r"[0-9a-f]{64}", review_token or ""):
+            return fail("changed")
+        reason = str(reason or "").strip()
+        if not reason or len(reason) > 2000:
+            return fail("reason")
+        company = config.company_id
+        Purchase = request.env["motogene.internal.purchase.request"].sudo().with_company(company).with_context(
+            allowed_company_ids=[company.id])
+        owner = self._purchase_request_owner_domain(context)
+        # Serialize submission with every other cart mutation for this owner.
+        previous = Purchase.search(owner + [("submission_reference", "=", review_token)], limit=1)
+        if previous:
+            return request.redirect("/internal/request/success?reference=" + review_token, code=303)
+        cart = self._cart_record(context)
+        if not cart or not cart.line_ids:
+            return fail("empty")
+        summary = self._cart_summary(context, cart)
+        if not summary["all_valid"]:
+            return fail("review")
+        problem = self._checkout_delivery_problem(context, cart)
+        if problem:
+            return fail(problem)
+        if not summary["has_custom_price"] or review_token != self._review_token(context, cart, summary):
+            return fail("changed")
+        currency = context["pricelist"].currency_id
+        try:
+            with request.env.cr.savepoint():
+                lines = []
+                for item in summary["lines"]:
+                    product = self._cart_product(context, item["product_id"])
+                    if not product:
+                        raise UserError("Product unavailable.")
+                    original = item["original_unit_price"]
+                    requested_price = item["requested_unit_price"]
+                    if not all(math.isfinite(p) and p >= 0 for p in (original, requested_price)):
+                        raise UserError("Invalid price.")
+                    lines.append((0, 0, {
+                        "product_id": product.id,
+                        "product_name": product.display_name,
+                        "uom_id": product.uom_id.id,
+                        "quantity": item["quantity"],
+                        "original_unit_price": original,
+                        "requested_unit_price": requested_price,
+                    }))
+                values = {
+                    "submission_reference": review_token,
+                    "user_id": request.env.uid,
+                    "partner_id": context["partner"].id,
+                    "company_id": company.id,
+                    "warehouse_id": config.warehouse_id.id,
+                    "pricelist_id": context["pricelist"].id,
+                    "currency_id": currency.id,
+                    "reason": reason,
+                    "state": "pending",
+                    "line_ids": lines,
+                    "delivery_method": cart.delivery_method,
+                }
+                if cart.delivery_method == "gdex":
+                    values.update({key: cart[key] for key in (
+                        "recipient_name", "recipient_phone", "recipient_street",
+                        "recipient_street2", "recipient_postcode", "recipient_city")})
+                    values["recipient_state_id"] = cart.recipient_state_id.id
+                purchase = Purchase.with_context(mail_create_nosubscribe=True, mail_create_nolog=True).create(values)
+                if not currency.is_zero(purchase.original_total - summary["total_amount"]) or not currency.is_zero(
+                        purchase.requested_total - summary["requested_total_amount"]):
+                    raise UserError("Request total differs from reviewed subtotal.")
+                cart.line_ids.unlink()
+                cart.write({
+                    "delivery_method": "pickup", "recipient_name": False,
+                    "recipient_phone": False, "recipient_street": False,
+                    "recipient_street2": False, "recipient_postcode": False,
+                    "recipient_city": False, "recipient_state_id": False,
+                })
+        except (pg_errors.SerializationFailure, pg_errors.DeadlockDetected):
+            raise
+        except Exception:
+            _logger.exception("Internal purchase request failed for user %s", request.env.uid)
+            return fail("failed")
+        return request.redirect("/internal/request/success?reference=" + review_token, code=303)
+
+    @http.route("/internal/request/success", type="http", auth="user",
+                methods=["GET"], website=True, sitemap=False)
+    def internal_request_success(self, reference="", **kwargs):
+        context = self._get_portal_context()
+        if not context or context["role"] != "boss":
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        purchase = request.env["motogene.internal.purchase.request"].sudo().search(
+            self._purchase_request_owner_domain(context) + [("submission_reference", "=", reference)], limit=1
+        ) if re.fullmatch(r"[0-9a-f]{64}", reference or "") else False
+        if not purchase:
+            return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
+        return self._render_page("motogene_internal_portal.portal_request_success", {
+            "request_name": purchase.name,
+            "original_total": self._cart_money(purchase.currency_id, purchase.original_total),
+            "requested_total": self._cart_money(purchase.currency_id, purchase.requested_total),
+            "request_state": dict(purchase._fields["state"].selection).get(purchase.state, purchase.state),
+        })
 
     @http.route("/internal/checkout/confirm", type="http", auth="user",
                 methods=["POST"], csrf=True, website=True, sitemap=False)
