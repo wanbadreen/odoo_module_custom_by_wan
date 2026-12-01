@@ -18,3 +18,12 @@ class ResPartner(models.Model):
         groups="motogene_internal_portal.group_internal_portal_admin",
         help="Controls access to the internal management portal.",
     )
+
+    internal_portal_allow_pickup = fields.Boolean(
+        string="Allow Self Collection", default=True, copy=False, tracking=True,
+        groups="motogene_internal_portal.group_internal_portal_admin",
+    )
+    internal_portal_allow_gdex = fields.Boolean(
+        string="Allow GDEX Delivery", default=False, copy=False, tracking=True,
+        groups="motogene_internal_portal.group_internal_portal_admin",
+    )
