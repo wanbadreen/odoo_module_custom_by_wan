@@ -103,6 +103,16 @@ class MotoGeneInternalPortal(http.Controller):
                 status=403,
             )
 
+        unread_count = 0
+        if context["role"] == "boss":
+            unread_count = request.env["motogene.internal.purchase.request"].sudo().search_count([
+                ("user_id", "=", request.env.uid),
+                ("partner_id", "=", context["partner"].id),
+                ("company_id", "=", context["config"].company_id.id),
+                ("state", "in", ["approved", "rejected"]),
+                ("decision_unread", "=", True),
+            ])
+
         # Pass display values only. Do not expose
         # privileged ORM recordsets to templates.
         values = {
@@ -111,6 +121,7 @@ class MotoGeneInternalPortal(http.Controller):
             "pricelist_name": context["pricelist"].name,
             "portal_name": context["config"].name,
             "is_boss": context["role"] == "boss",
+            "unread_count": unread_count,
         }
 
         return self._render_page(
