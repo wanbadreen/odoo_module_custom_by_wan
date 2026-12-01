@@ -61,7 +61,7 @@
                 <div class="ip-review-row"><span>Payment required now</span><strong>No</strong></div>
                 <hr/>
                 <div class="ip-review-row"><strong>Product Subtotal</strong><strong t-out="total_display"/></div>
-                <p class="ip-muted">Taxes and GDEX charges are not included. Stock is not reserved. Prices and availability will be checked again before order confirmation.</p>
+                <p class="ip-muted">Taxes, if applicable, are not included. Delivery is free. Stock is not reserved. Prices and availability will be checked again before order confirmation.</p>
                 <label><input type="checkbox"/> I have reviewed my purchase and delivery details.</label>
                 <p><button type="button" class="ip-review-button" disabled="disabled">Confirm Purchase</button></p>
                 <p class="ip-muted">Order creation will be enabled in a later release. No order has been placed.</p>
