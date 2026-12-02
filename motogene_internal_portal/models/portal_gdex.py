@@ -18,6 +18,7 @@ class InternalGdexJob(models.Model):
     _name = "motogene.internal.gdex.job"
     _description = "Internal Portal GDEX Shipment Queue"
     _order = "id desc"
+    _rec_name = "order_id"
     _check_company_auto = True
 
     order_id = fields.Many2one("sale.order", required=True, readonly=True, ondelete="restrict", check_company=True, index=True)
