@@ -18,4 +18,9 @@
         <field name="model_id" ref="model_motogene_internal_purchase_request_line"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_internal_gdex_job_company" model="ir.rule">
+        <field name="name">Internal GDEX Queue: Company Access</field>
+        <field name="model_id" ref="model_motogene_internal_gdex_job"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>
