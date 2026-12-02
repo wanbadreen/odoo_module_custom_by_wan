@@ -75,10 +75,11 @@ class InternalGdexJob(models.Model):
         weight = config.gdex_carton_weight_kg + sum(
             l.product_uom_qty * l.product_id.product_tmpl_id.internal_gdex_unit_weight_kg for l in lines)
         result["weight_kg"] = weight
-        if not math.isfinite(weight) or weight <= 0 or weight > config.gdex_auto_max_weight_kg:
+        if config.gdex_carton_weight_kg <= 0 or not math.isfinite(weight) or weight <= 0 or weight > config.gdex_auto_max_weight_kg:
             return manual("packing_review")
-        pickings = self._pickings(order).filtered(lambda p: p.state != "cancel")
-        if len(pickings) != 1 or pickings.state != "assigned":
+        pickings = order.picking_ids.filtered(lambda p: p.company_id == order.company_id
+            and p.picking_type_code == "outgoing" and p.state != "cancel")
+        if len(pickings) != 1 or pickings.state != "assigned" or pickings.x_studio_order_type != "Normal":
             return manual("packing_review")
         picking = pickings
         if picking.partner_id != order.partner_shipping_id or picking.partner_id.country_id.code != "MY":
@@ -220,16 +221,28 @@ class InternalGdexJob(models.Model):
             self.state = "generated"
             return
         Cons = self.env["motogene.gdex.consignment"].sudo().with_company(self.company_id)
-        if Cons.search_count([("picking_id", "=", picking.id), ("state", "in", ["uncertain", "success", "cancel_pending"])]):
-            self.write({"state": "uncertain", "reason": "verify_gdex"})
+        prior = Cons.search([("picking_id", "=", picking.id)], limit=1)
+        if prior:
+            if prior.state == "failed":
+                self.write({"state": "failed", "reason": "review_gdex"})
+            elif prior.state == "cancelled":
+                self.write({"state": "manual", "reason": "review_gdex"})
+            else:
+                self.write({"state": "uncertain", "reason": "verify_gdex"})
+            self._notify(self.state, self._public_message(), operations=True)
             return
-        # Existing GDEX engine reserves and finalizes in private committed cursors.
-        # No lock on the picking in this transaction.
-        wizard = self.env["motogene.gdex.wizard"].sudo().with_company(self.company_id).create({})
-        wizard.load_pickings(picking)
-        line = wizard.line_ids
-        line.write({"weight": plan["weight_kg"], "pieces": 1})
-        line.flush_recordset()
+        # An in-memory transient line avoids a FK/key-share lock on the picking.
+        # The GDEX engine reads line values and commits its own reservation/result
+        # in private cursors. No unsaved wizard row is needed by that engine.
+        partner = picking.partner_id
+        line = self.env["motogene.gdex.wizard.line"].sudo().with_company(self.company_id).new({
+            "picking_id": picking.id,
+            "receiver_name": partner.name,
+            "receiver_mobile": partner.mobile or partner.phone,
+            "receiver_address1": ", ".join(x for x in (partner.street, partner.street2, partner.city) if x),
+            "receiver_postcode": partner.zip,
+            "weight": plan["weight_kg"], "pieces": 1, "note_source": "none",
+        })
         attempt_id, outcome = Cons.create_from_wizard_line(line)
         # The next monitor cycle reconciles the durable external result.
         if attempt_id and outcome.startswith("SUCCESS:"):
@@ -259,7 +272,11 @@ class InternalGdexJob(models.Model):
 
     @api.model
     def _cron_monitor_gdex(self):
-        jobs = self.sudo().search([("state", "!=", "cancelled")], order="checked_at asc, id asc", limit=100)
+        domain = [("state", "!=", "cancelled")]
+        jobs = self.sudo().search(domain + [("checked_at", "=", False)], order="id asc", limit=100)
+        if len(jobs) < 100:
+            jobs |= self.sudo().search(domain + [("checked_at", "!=", False)],
+                order="checked_at asc, id asc", limit=100 - len(jobs))
         for job in jobs:
             try:
                 with self.env.cr.savepoint():
@@ -297,12 +314,13 @@ class InternalGdexJob(models.Model):
             awb = (p.mori_awb_no or "").strip()
             cons = Cons.search([("picking_id", "=", p.id), ("awb", "=", awb), ("state", "=", "success")], limit=1) if awb else Cons.browse()
             unresolved = Cons.search_count([("picking_id", "=", p.id), ("state", "in", ["uncertain", "cancel_pending"])])
-            valid = bool(awb and not unresolved and p.state != "cancel" and order.state != "cancel")
+            cancelled_awb = awb and Cons.search_count([("picking_id", "=", p.id), ("awb", "=", awb), ("state", "=", "cancelled")])
+            valid = bool(awb and not unresolved and not cancelled_awb and p.state != "cancel" and order.state != "cancel")
             rows.append({
                 "name": p.name, "awb": awb if valid else "",
                 "url": TRACKING_URL + quote(awb, safe="") if valid else "",
                 "message": "Delivery Cancelled" if p.state == "cancel" or order.state == "cancel" else
-                    ("Operations is verifying this shipment." if unresolved else ("Tracking number available." if valid else
+                    ("Operations is verifying this shipment." if unresolved or cancelled_awb else ("Tracking number available." if valid else
                      (job._public_message() if job and job.state != "generated" else "Awaiting tracking number."))),
                 "courier_status": cons.tracking_status if valid and cons else "",
                 "stale": bool(cons and cons.tracking_error),
