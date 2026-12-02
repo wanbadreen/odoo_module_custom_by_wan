@@ -40,8 +40,8 @@ class ProductTemplate(models.Model):
     )
 
     internal_gdex_unit_weight_kg = fields.Float(
-        string="Automatic GDEX unit weight (kg)", default=0.0,
-        help="Actual product unit weight in kg. Zero requires manual review.",
+        string="Legacy GDEX unit weight (kg)", default=0.0,
+        help="Retained for compatibility only. Automatic GDEX uses standard product weight.",
         groups="motogene_internal_portal.group_internal_portal_admin",
     )
 

@@ -186,3 +186,8 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Read-only admin queue and separate amber attention badge, exact company rule; purchaser and configured Operations recipients receive deduplicated queued emails for manual/failed/unknown shipment, purchaser for AWB available, dispatch and distinct carrier statuses. Email setting must be enabled. Historical orders display tracking but are not registered for notifications. No PWA push yet; Step 10.
 - Existing GDEX tracking refresh is hourly, not real-time. Switching to manual stops pending automatic processing at next evaluation; cannot interrupt a request already in flight. A manually held job is not automatically released when re-enabling.
 - Validate the full combined Step 08 in staging before considering production deployment.
+
+## Version 18.0.1.7.1 — Standard product weight
+
+- Automatic AWB planning reads the standard variant product weight and converts the database weight UOM to kg using Odoo's UOM conversion without per-unit rounding. Packing tare and maximum parcel weight remain in kg.
+- Missing or nonpositive standard weight requires manual review. Legacy custom weight is retained for compatibility but hidden and unused. No product data migration or historical job requeue.

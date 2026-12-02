@@ -70,11 +70,18 @@ class InternalGdexJob(models.Model):
         if any(l.product_uom != l.product_id.uom_id or not l.product_id.is_storable
                or not float(l.product_uom_qty).is_integer() for l in lines):
             return manual("packing_review")
-        if any(not math.isfinite(l.product_id.product_tmpl_id.internal_gdex_unit_weight_kg)
-               or l.product_id.product_tmpl_id.internal_gdex_unit_weight_kg <= 0 for l in lines):
+        # Standard product variant weight follows the database weight UOM.
+        # Convert to kg without rounding each unit before multiplying.
+        weight_uom = self.env["product.template"]._get_weight_uom_id_from_ir_config_parameter()
+        kg_uom = self.env.ref("uom.product_uom_kgm")
+        if not weight_uom or weight_uom.category_id != kg_uom.category_id:
+            return manual("packing_review")
+        if any(not math.isfinite(l.product_id.weight)
+               or l.product_id.weight <= 0 for l in lines):
             return manual("packing_review")
         weight = config.gdex_carton_weight_kg + sum(
-            l.product_uom_qty * l.product_id.product_tmpl_id.internal_gdex_unit_weight_kg for l in lines)
+            l.product_uom_qty * weight_uom._compute_quantity(
+                l.product_id.weight, kg_uom, round=False) for l in lines)
         result["weight_kg"] = weight
         if config.gdex_carton_weight_kg <= 0 or not math.isfinite(weight) or weight <= 0 or weight > config.gdex_auto_max_weight_kg:
             return manual("packing_review")
