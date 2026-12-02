@@ -45,6 +45,13 @@
                         <field name="allow_gdex"/>
                     </group>
 
+                    <group string="GDEX Automatic AWB">
+                        <field name="gdex_awb_mode"/>
+                        <field name="gdex_auto_quantity_limit"/>
+                        <field name="gdex_carton_weight_kg"/>
+                        <field name="gdex_auto_max_weight_kg"/>
+                        <div class="text-muted" colspan="2">Only eligible single-piece shipments are automatic. Over-limit or missing packing data requires manual review. Enable scheduled actions after sandbox preparation.</div>
+                    </group>
                     <group string="Email Notifications">
                         <field name="email_notifications_enabled" widget="boolean_toggle"/>
                         <field name="approval_email_partner_ids" widget="many2many_tags"
