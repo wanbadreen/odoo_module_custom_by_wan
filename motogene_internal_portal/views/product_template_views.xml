@@ -19,7 +19,7 @@
                                invisible="not internal_portal_published"/>
                     </group>
                     <group string="GDEX Automatic Packing" invisible="not internal_portal_published">
-                        <field name="internal_gdex_unit_weight_kg"/>
+                        <div class="text-muted" colspan="2">Automatic GDEX uses the standard product variant Weight from Inventory, converted to kg. Missing weight requires manual shipment review.</div>
                     </group>
                     <group string="Purchase Limits" invisible="not internal_portal_published">
                         <field name="internal_portal_staff_limit" invisible="not internal_portal_allow_staff"/>
