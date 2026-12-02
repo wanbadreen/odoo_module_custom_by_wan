@@ -35,6 +35,13 @@
                 <p class="ip-muted"><t t-out="item['date']"/> · <t t-out="item['type']"/></p>
                 <div>Delivery Method: <t t-out="item['delivery']"/></div>
                 <p>Delivery Status: <strong t-out="item['fulfillment']['label']"/></p>
+                <t t-if="item['gdex']">
+                    <p t-if="not item['gdex']['rows']" t-out="item['gdex']['message']"/>
+                    <div t-foreach="item['gdex']['rows']" t-as="shipment">
+                        <span t-out="shipment['name']"/>: <strong t-out="shipment['awb'] or shipment['message']"/>
+                        <span t-if="shipment['courier_status']"> · <t t-out="shipment['courier_status']"/></span>
+                    </div>
+                </t>
                 <p>Order Total: <strong t-out="item['total']"/></p>
                 <p style="color:#285642;">View Details &#8594;</p>
             </a>
