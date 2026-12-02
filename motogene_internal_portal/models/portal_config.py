@@ -60,6 +60,20 @@ class InternalPortalConfig(models.Model):
     notify_boss_approved = fields.Boolean(default=True, tracking=True)
     notify_boss_rejected = fields.Boolean(default=True, tracking=True)
 
+    gdex_awb_mode = fields.Selection([
+        ("manual", "Manual"), ("conditional", "Conditional Automatic"),
+    ], required=True, default="manual", tracking=True)
+    gdex_auto_quantity_limit = fields.Integer(default=20, required=True, tracking=True)
+    gdex_carton_weight_kg = fields.Float(string="Packing tare (kg)", default=0.0)
+    gdex_auto_max_weight_kg = fields.Float(string="Maximum automatic parcel weight (kg)", default=1.0)
+
+    @api.constrains("gdex_auto_quantity_limit", "gdex_carton_weight_kg", "gdex_auto_max_weight_kg")
+    def _check_gdex_limits(self):
+        import math
+        for config in self:
+            if config.gdex_auto_quantity_limit < 1 or not math.isfinite(config.gdex_carton_weight_kg) or config.gdex_carton_weight_kg < 0 or not math.isfinite(config.gdex_auto_max_weight_kg) or config.gdex_auto_max_weight_kg <= 0:
+                raise ValidationError(_("Configure positive automatic shipment limits and non-negative packing tare."))
+
     allow_pickup = fields.Boolean(string="Allow Self Collection", default=True, tracking=True)
     allow_gdex = fields.Boolean(string="Allow GDEX Normal Delivery", default=True, tracking=True)
 
