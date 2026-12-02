@@ -23,6 +23,9 @@
                         <span t-out="picking['label']"/>
                     </div>
                 </section>
+                <t t-call="motogene_internal_portal.portal_gdex_tracking">
+                    <t t-set="gdex" t-value="order['gdex']"/>
+                </t>
                 <t t-if="order['recipient']">
                     <h2>Delivery Recipient</h2>
                     <div t-foreach="order['recipient']" t-as="value" t-out="value"/>
@@ -53,5 +56,24 @@
                 <p class="ip-muted">No online payment required.</p>
             </section>
         </t>
+    </template>
+    <template id="portal_gdex_tracking" name="GDEX Tracking Information">
+        <section t-if="gdex" style="padding:14px;margin:12px 0;background:#eef1ef;border-radius:8px;overflow-wrap:anywhere;">
+            <h2>GDEX Tracking</h2>
+            <p t-if="not gdex['rows']" t-out="gdex['message']"/>
+            <article t-foreach="gdex['rows']" t-as="shipment" style="padding:10px 0;border-top:1px solid #dce4df;">
+                <strong t-out="shipment['name']"/>
+                <p t-out="shipment['message']"/>
+                <t t-if="shipment['awb']">
+                    <label>Tracking number</label>
+                    <input type="text" readonly="readonly" t-att-value="shipment['awb']" style="width:100%;max-width:250px;padding:8px;" aria-label="GDEX tracking number"/>
+                    <button type="button" onclick="var el=this.previousElementSibling;el.select();if(navigator.clipboard){navigator.clipboard.writeText(el.value).catch(function(){el.select();});}" style="padding:8px;">Copy</button>
+                    <p><a t-att-href="shipment['url']" target="_blank" rel="noopener noreferrer">Track Shipment &#8594;</a></p>
+                    <p t-if="shipment['courier_status']">Last reported GDEX status: <strong t-out="shipment['courier_status']"/></p>
+                    <p t-if="shipment['checked']" class="ip-muted">Last checked: <t t-out="shipment['checked']"/></p>
+                    <p t-if="shipment['stale']" class="ip-muted">Latest refresh unsuccessful. Check GDEX directly.</p>
+                </t>
+            </article>
+        </section>
     </template>
 </odoo>
