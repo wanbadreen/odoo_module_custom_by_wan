@@ -240,6 +240,7 @@ class InternalPurchaseRequest(models.Model):
             })
             config._queue_internal_notification("request_approved", purchase=purchase)
             config._queue_internal_notification("purchase_confirmed", order=order)
+            order.env["motogene.internal.gdex.job"].sudo()._register_order(order)
         return True
 
     def _assert_order_matches_snapshot(self, order):
