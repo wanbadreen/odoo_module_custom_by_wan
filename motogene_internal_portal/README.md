@@ -176,3 +176,13 @@ Configure only the HQ company and WH warehouse for Phase 1A.
 - Completion requires all non-cancelled outgoing transfers done and gross completed outbound quantity covering current storable SO demand. Returns and courier receipt are not tracked by this status.
 - Owner-scoped delivery status filters apply before pagination; filtered views evaluate the user's matching order history in memory. No new stored status or write operations.
 - Reserved does not mean ready for collection. Dispatched means warehouse validation, not courier delivery confirmation.
+
+## Version 18.0.1.7.0 — Combined Step 08 GDEX
+
+- Reuses existing GDEX consignment creation, AWB field and hourly tracking sync. Direct AWB links and current stored tracking status on owned orders.
+- New confirmed/reserved GDEX purchases (standard and approved custom price) register one durable job. No historical order auto-creation. Manual or conditional automatic mode; default manual.
+- Conditional mode counts all physical order units (default limit 20, configurable). Positive configured per-unit kg and packing tare, maximum parcel weight, matching base UOM, one fully reserved outgoing Normal DO and valid domestic address required; otherwise manual review. Automatic pieces = 1, MPS remains manual.
+- Both new cron actions start inactive. Enable after sandbox verification, compatible GDEX module audit, packing configuration and email neutralization. Existing GDEX engine reserves in a private transaction and blocks uncertain/duplicate attempts. Existing wizard is the controlled manual retry route. No blind automatic retry.
+- Read-only admin queue and separate amber attention badge, exact company rule; purchaser and configured Operations recipients receive deduplicated queued emails for manual/failed/unknown shipment, purchaser for AWB available, dispatch and distinct carrier statuses. Email setting must be enabled. Historical orders display tracking but are not registered for notifications. No PWA push yet; Step 10.
+- Existing GDEX tracking refresh is hourly, not real-time. Switching to manual stops pending automatic processing at next evaluation; cannot interrupt a request already in flight. A manually held job is not automatically released when re-enabling.
+- Validate the full combined Step 08 in staging before considering production deployment.

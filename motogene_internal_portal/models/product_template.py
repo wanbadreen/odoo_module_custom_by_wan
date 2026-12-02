@@ -39,6 +39,19 @@ class ProductTemplate(models.Model):
         groups="motogene_internal_portal.group_internal_portal_admin",
     )
 
+    internal_gdex_unit_weight_kg = fields.Float(
+        string="Automatic GDEX unit weight (kg)", default=0.0,
+        help="Actual product unit weight in kg. Zero requires manual review.",
+        groups="motogene_internal_portal.group_internal_portal_admin",
+    )
+
+    @api.constrains("internal_gdex_unit_weight_kg")
+    def _check_internal_gdex_weight(self):
+        import math
+        for product in self:
+            if not math.isfinite(product.internal_gdex_unit_weight_kg) or product.internal_gdex_unit_weight_kg < 0:
+                raise ValidationError(_("GDEX unit weight must be finite and non-negative."))
+
     @api.constrains("internal_portal_staff_limit", "internal_portal_boss_limit")
     def _check_internal_portal_limits(self):
         for product in self:

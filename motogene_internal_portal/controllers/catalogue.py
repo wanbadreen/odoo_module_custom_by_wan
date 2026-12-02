@@ -891,6 +891,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 if any(picking.state != "assigned" for picking in deliveries):
                     raise UserError("Delivery could not be fully reserved.")
                 context["config"]._queue_internal_notification("purchase_confirmed", order=order)
+                request.env["motogene.internal.gdex.job"].sudo()._register_order(order)
                 cart.line_ids.unlink()
                 cart.write({
                     "delivery_method": "pickup", "recipient_name": False,
@@ -922,6 +923,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
             return self._render_page("motogene_internal_portal.portal_access_denied", status=403)
         return self._render_page("motogene_internal_portal.portal_purchase_success", {
             "order_id": order.id,
+            "gdex": request.env["motogene.internal.gdex.job"].sudo()._portal_tracking(order),
             "order_name": order.name,
             "order_total": self._cart_money(order.currency_id, order.amount_total),
             "delivery_names": ", ".join(order.picking_ids.filtered(
@@ -1049,6 +1051,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
         for order in orders:
             values.append({
                 "id": order.id,
+                "gdex": request.env["motogene.internal.gdex.job"].sudo()._portal_tracking(order),
                 "fulfillment": self._internal_fulfillment(order),
                 "name": order.name,
                 "date": fields.Datetime.context_timestamp(
@@ -1151,6 +1154,7 @@ class MotoGeneInternalCatalogue(MotoGeneInternalPortal):
                 "type": "Approved Custom Purchase" if purchase else "Standard Purchase",
                 "delivery": delivery,
                 "delivery_names": deliveries.mapped("name"),
+                "gdex": request.env["motogene.internal.gdex.job"].sudo()._portal_tracking(order),
                 "fulfillment": self._internal_fulfillment(order),
                 "recipient": recipient,
                 "lines": lines,

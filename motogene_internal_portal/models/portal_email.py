@@ -21,6 +21,7 @@ class InternalPortalEmailEvent(models.Model):
         ("request_approved", "Boss Approval"),
         ("request_rejected", "Boss Rejection"),
         ("purchase_confirmed", "Purchase Information"),
+        ("gdex_update", "GDEX Shipment Update"),
     ], required=True, readonly=True)
     recipient_email = fields.Char(required=True, readonly=True)
     mail_id = fields.Many2one("mail.mail", readonly=True, ondelete="set null")

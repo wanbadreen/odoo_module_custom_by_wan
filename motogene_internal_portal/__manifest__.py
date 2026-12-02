@@ -1,7 +1,7 @@
 {
     "name": "MotoGene Internal Portal",
     "summary": "Internal purchase and management portal",
-    "version": "18.0.1.6.2",
+    "version": "18.0.1.7.0",
     "category": "Sales/Sales",
     "author": "Morimoto Formulas",
     "license": "LGPL-3",
@@ -15,6 +15,7 @@
         "sale_stock",
         "sale_loyalty",
         "motogene_promotion_engine",
+        "motogene_gdex_normal",
         "delivery",
         "mail",
     ],
@@ -35,10 +36,13 @@
         "views/order_history_templates.xml",
         "views/order_detail_templates.xml",
         "views/sale_order_views.xml",
+        "views/portal_gdex_views.xml",
+        "data/internal_gdex_cron.xml",
     ],
     "assets": {
         "web.assets_backend": [
             "motogene_internal_portal/static/src/js/internal_pending_badge.js",
+            "motogene_internal_portal/static/src/js/internal_gdex_badge.js",
             "motogene_internal_portal/static/src/scss/internal_pending_badge.scss",
         ],
     },

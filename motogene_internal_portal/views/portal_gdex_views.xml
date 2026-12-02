@@ -1,0 +1,55 @@
+<odoo>
+    <record id="view_internal_gdex_job_list" model="ir.ui.view">
+        <field name="name">motogene.internal.gdex.job.list</field>
+        <field name="model">motogene.internal.gdex.job</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false" decoration-danger="state in ('failed','uncertain')" decoration-warning="state == 'manual'">
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="quantity"/>
+                <field name="quantity_limit"/>
+                <field name="weight_kg"/>
+                <field name="state" widget="badge"/>
+                <field name="reason"/>
+                <field name="checked_at"/>
+                <field name="company_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_internal_gdex_job_form" model="ir.ui.view">
+        <field name="name">motogene.internal.gdex.job.form</field>
+        <field name="model">motogene.internal.gdex.job</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="order_id"/>
+                        <field name="company_id"/>
+                        <field name="partner_id"/>
+                        <field name="state"/>
+                        <field name="reason"/>
+                        <field name="quantity"/>
+                        <field name="quantity_limit"/>
+                        <field name="weight_kg"/>
+                        <field name="checked_at"/>
+                    </group>
+                    <div class="alert alert-info" role="alert">Use the existing GDEX Actions on the Delivery Order to create or retry a confirmed failed request. Unknown requests must be verified in GDEX before retrying. No automatic retry on ambiguous responses.</div>
+                    <field name="picking_ids" readonly="1">
+                        <list create="false" edit="false" delete="false">
+                            <field name="name"/>
+                            <field name="state"/>
+                            <field name="mori_awb_no"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_internal_gdex_jobs" model="ir.actions.act_window">
+        <field name="name">GDEX AWB Queue</field>
+        <field name="res_model">motogene.internal.gdex.job</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_internal_gdex_jobs" name="GDEX AWB Queue" parent="menu_internal_portal_root"
+              action="action_internal_gdex_jobs" sequence="16" groups="motogene_internal_portal.group_internal_portal_admin"/>
+</odoo>
